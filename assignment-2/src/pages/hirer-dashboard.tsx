@@ -1,0 +1,904 @@
+import { useState, useEffect, useMemo } from "react";
+import Link from "next/link";
+import { useRouter } from "next/router";
+import { storageKeys, readStorage } from "@/lib/storage";
+import { useLocalStorageState } from "@/lib/custom-hooks";
+import { ensureInitialVenues } from "@/data/sample-venues";
+import FavouriteVenues from "./favourite-venues";
+import Bookings from "./hirer-bookings";
+import VenueList from "@/components/venue-list";
+import { User } from "@/data/dummy-users";
+import HirerReputationView from "@/components/hirer-reputation";
+import {
+  Booking,
+  BookingStatus,
+  ComplianceDoc,
+  LATE_BOOKING_CANCELLATION,
+  MAX_UPLOAD_FILE_SIZE,
+  SUPPORTED_FILE_TYPES,
+  VendorComment,
+  Venue,
+} from "@/lib/common-datatypes";
+import { createInitialComplianceDocs } from "@/data/compliance-docs";
+
+// Constant for navigation items to load specific tab when entering dashboard
+const navItems = [
+  { key: "overview", label: "Overview" },
+  { key: "profile", label: "Profile" },
+  { key: "venues", label: "Browse Venues" },
+  { key: "preferred", label: "Preferred Venues" },
+  { key: "bookings", label: "Bookings" },
+  { key: "history", label: "Reputation & History" },
+];
+
+// Hard-coded sample vendor comment for reputations & history tab
+const exampleVendorComment: VendorComment = {
+  id: 1,
+  applicantId: 7,
+  applicantName: "Paul Hirer",
+  text: "Very professional and easy to work with. Communication was clear throughout the booking process, and the venue was left in excellent condition after the event.",
+  createdAt: new Date().toISOString(),
+};
+
+// Hirer dashboard component/page
+export default function HirerDashboard() {
+  // States for routing
+  const router = useRouter();
+  const [activeSection, setActiveSection] = useState("overview");
+
+  /* Loads specific tab when dashboard is entered and valid
+   * section was given in query
+   */
+  useEffect(() => {
+    if (!router.isReady) {
+      return;
+    }
+
+    const section = router.query.section;
+    const nextSection =
+      typeof section === "string" &&
+      new Set(navItems.map((item) => item.key)).has(section)
+        ? section
+        : "overview";
+
+    setActiveSection(nextSection);
+  }, [router.isReady, router.query.section]);
+
+  // States for current user
+  const [currentUser, setCurrentUser] = useState<User | null>(null);
+  const [currentUserLoaded, setCurrentUserLoaded] = useState(false);
+
+  // States for reputation & history tab
+  const [reputationScore, setReputationScore] = useState<number>(0);
+  const [vendorReviews, setVendorReviews] = useState<VendorComment[]>([
+    exampleVendorComment,
+  ]);
+
+  // Success message state for booking application submissions
+  const [successMessage, setSuccessMessage] = useState("");
+
+  // Load current user from localStorage
+  useEffect(() => {
+    ensureInitialVenues();
+
+    const user = readStorage<User | null>(storageKeys.currentUser, null);
+    setCurrentUser(user);
+    setCurrentUserLoaded(true);
+  }, []);
+
+  // Use custom hook for reading/writing venues from/to local storage
+  const {
+    value: storedVenues,
+    setValue: setStoredVenues,
+    isLoaded: venuesLoaded,
+  } = useLocalStorageState<Venue[]>(storageKeys.venues, []);
+
+  // Use custom hook for reading/writing favourite venue ids of hirer from/to local storage
+  const {
+    value: favouriteVenueIds,
+    setValue: setFavouriteVenueIds,
+    isLoaded: favouritesLoaded,
+  } = useLocalStorageState<number[]>(
+    currentUser ? storageKeys.hirerFavourites(currentUser.id) : null,
+    [],
+  );
+
+  // Use custom hook for reading/writing bookings from/to local storage
+  const {
+    value: storedBookings,
+    setValue: setStoredBookings,
+    isLoaded: bookingsLoaded,
+  } = useLocalStorageState<Booking[]>(
+    currentUser ? storageKeys.hirerBookings(currentUser.id) : null,
+    [],
+  );
+
+  // Use custom hook for reading/writing compliance docs from/to local storage
+  const {
+    value: complianceDocs,
+    setValue: setComplianceDocs,
+    isLoaded: complianceDocsLoaded,
+  } = useLocalStorageState<ComplianceDoc[]>(
+    currentUser ? storageKeys.hirerComplianceDocs(currentUser.id) : null,
+    [],
+  );
+
+  /* If user does not have uploaded compliance docs yet,
+   * create them from templates (without uploaded file) for
+   * reputation score calculation
+   */
+  useEffect(() => {
+    if (!currentUser || !complianceDocsLoaded) return;
+
+    if (!Array.isArray(complianceDocs) || complianceDocs.length === 0) {
+      setComplianceDocs(createInitialComplianceDocs(currentUser.id));
+    }
+  }, [currentUser, complianceDocsLoaded, complianceDocs, setComplianceDocs]);
+
+  // Calculates and updates reputation score of user
+  const computeAndSetReputationScore = (documents: ComplianceDoc[]) => {
+    // If no docs, set score to 0
+    if (documents.length === 0) {
+      setReputationScore(0);
+      return;
+    }
+
+    // Sum up docs scores
+    const totalScore = documents.reduce((sum, doc) => {
+      if (!doc.uploadedAt || doc.uploadedAt === "") {
+        return sum;
+      }
+
+      // Score can only be between 0 and 100
+      const safeScore = Math.max(0, Math.min(100, doc.score ?? 0));
+      return sum + safeScore;
+    }, 0);
+
+    // Calculate reputation score based on summed up scores and number of docs
+    const reputationScore = Math.round(totalScore / documents.length);
+    // Update state
+    setReputationScore(reputationScore);
+  };
+
+  // Recalculate reputation score if complianceDocs state changes
+  useEffect(() => {
+    computeAndSetReputationScore(complianceDocs);
+  }, [complianceDocs]);
+
+  // Store venues by id with memo to prevent rerendering
+  const venuesById = useMemo(
+    () => new Map(storedVenues.map((venue: Venue) => [venue.id, venue])),
+    [storedVenues],
+  );
+
+  // Store favourite venues by id with memo to prevent rerendering
+  const favouriteVenues = useMemo<Venue[]>(
+    () =>
+      favouriteVenueIds
+        .map((id) => venuesById.get(id))
+        .filter((venue): venue is Venue => Boolean(venue)),
+    [favouriteVenueIds, venuesById],
+  );
+
+  // Store bookings with memo to prevent rerendering
+  const bookings = useMemo<Booking[]>(() => {
+    // Check if storedBookings contains array
+    // Had some issues with that
+    const safeBookings = Array.isArray(storedBookings) ? storedBookings : [];
+
+    // If user could not be loaded return empty array
+    if (!currentUser) {
+      return [];
+    }
+
+    // Return only bookings made by current user
+    return safeBookings.filter((booking) => booking.hirerId === currentUser.id);
+  }, [storedBookings, venuesById]);
+
+  // Show loading screen while user is not loaded
+  if (!currentUserLoaded) {
+    return <div>Loading...</div>;
+  }
+
+  // If user is not logged in, route to sign-in
+  if (!currentUser) {
+    router.push("/sign-in");
+    return null;
+  }
+
+  // If venues, favourites or bookings not yet loaded, show loading screen
+  if (!venuesLoaded || !favouritesLoaded || !bookingsLoaded) {
+    return <div>Loading...</div>;
+  }
+
+  // Toggles venue from hirer's favourites given its id
+  const toggleFavouriteVenue = (venueId: number) => {
+    setFavouriteVenueIds((prev: number[]) =>
+      prev.includes(venueId)
+        ? prev.filter((id) => id !== venueId)
+        : [...prev, venueId],
+    );
+  };
+
+  // Reorders favourites
+  const reorderFavourites = (reordered: Venue[]) => {
+    setFavouriteVenueIds(reordered.map((venue: Venue) => venue.id));
+  };
+
+  // Creates a booking with given user input and stores it in local storage
+  const createBooking = (
+    venueId: number,
+    eventName: string,
+    numGuests: number,
+    startDate: string,
+    endDate: string,
+    price: number,
+  ) => {
+    // New booking
+    const newBooking: Booking = {
+      id: Date.now(),
+      hirerId: currentUser.id,
+      venueId,
+      eventName,
+      numGuests,
+      startDate,
+      endDate,
+      price,
+      status: BookingStatus.PENDING,
+    };
+
+    // Update state (and local storage)
+    setStoredBookings((prev: Booking[]) => [...prev, newBooking]);
+
+    // Show success message
+    setSuccessMessage(
+      "Booking application sent successfully. Response time differs from vendor to vendor but can generally take up to 5 business days.",
+    );
+
+    // Scroll to top to see success message
+    window.scrollTo({
+      top: 0,
+      behavior: "smooth",
+    });
+
+    // Toggle success message after 5 seconds
+    setTimeout(() => {
+      setSuccessMessage("");
+    }, 5000);
+  };
+
+  // Cancels booking given its id
+  const cancelBooking = (bookingId: number) => {
+    // Cancel date to be stored in booking in local storage
+    const currentDate = new Date();
+    // Update bookings
+    setStoredBookings((prev: Booking[]) => {
+      // Find booking by id
+      const bookingToCancel = prev.find((booking) => booking.id === bookingId);
+
+      // If not found in storage anymore, return previous
+      if (!bookingToCancel) {
+        console.error(
+          "Cannot cancel booking that is not in database (id: " +
+            bookingId.toString() +
+            ")",
+        );
+        return prev;
+      }
+
+      // Parse start date of hiring
+      const startDate = Date.parse(bookingToCancel.startDate);
+
+      // Calculate diff between start and cancellation date
+      const diffMs = startDate - currentDate.getTime();
+      const diffDays = diffMs / (1000 * 60 * 60 * 24);
+
+      // Updated booking with possible late cancellation
+      // Late cancellation could be used in the future to
+      // check whether the user still needs to pay
+      const updatedBooking: Booking = {
+        ...bookingToCancel,
+        cancelDate: currentDate.toISOString(),
+        status:
+          diffDays < LATE_BOOKING_CANCELLATION
+            ? BookingStatus.CANCELLED_LATE
+            : BookingStatus.CANCELLED,
+      };
+
+      // Replace booking with updated booking in array
+      return prev.map((booking) =>
+        booking.id === bookingId ? updatedBooking : booking,
+      );
+    });
+  };
+
+  // Updates name of current user when profile is edited
+  const handleProfileSave = (newName: string) => {
+    setCurrentUser((prev) => (prev ? { ...prev, name: newName } : prev));
+  };
+
+  // Handles sign out of current user
+  const handleSignOut = () => {
+    localStorage.removeItem(storageKeys.currentUser);
+    router.push("/sign-in");
+  };
+
+  // Handles upload of compliance doc given the doc id (defined in templates) and a file
+  const handleComplianceDocUpload = async (docId: number, file: File) => {
+    // Don't allow wrong file types
+    if (!SUPPORTED_FILE_TYPES.includes(file.type)) {
+      setSuccessMessage("");
+      alert(
+        "Unsupported file type. Please upload one of the following types: PDF, JPG, PNG.",
+      );
+      return;
+    }
+
+    // Dont't allow too big files
+    if (file.size > MAX_UPLOAD_FILE_SIZE) {
+      setSuccessMessage("");
+      alert("File size must not exceed 2 MB.");
+      return;
+    }
+
+    // Calculate score of doc
+    let score = 100;
+    if (file.size <= 1024) {
+      score -= 90;
+    }
+
+    // Image check not implemented yet for calculation
+
+    // Upload date to be added to doc in storage
+    const uploadDate = new Date().toISOString();
+
+    // Encode as base64
+    const fileAsBase64 = await fileToBase64(file);
+
+    // Update compliance docs of user (replace given doc)
+    setComplianceDocs((prev) =>
+      prev.map((doc) =>
+        doc.id === docId
+          ? {
+              ...doc,
+              uploadDate,
+              fileName: file.name,
+              mimeType: file.type,
+              sizeBytes: file.size,
+              storage: "localStorage",
+              fileAsBase64,
+              indexedDbKey: undefined,
+              verified: false,
+              score: score,
+            }
+          : doc,
+      ),
+    );
+  };
+
+  return (
+    <div className="min-h-screen flex bg-gray-50">
+      {/** Sidebar */}
+      <aside className="w-60 bg-white border-r border-gray-100 flex flex-col py-8 px-4 flex-shrink-0">
+        {/** Header */}
+        <Link href="/" className="flex items-center group mb-10">
+          <span className="flex items-center gap-1 border border-gray-300 rounded-full px-3 py-1 text-sm font-bold text-gray-800 group-hover:bg-blue-600 group-hover:text-white group-hover:border-blue-600 transition-colors">
+            <img
+              src="/images/icon-home.svg"
+              alt="home"
+              className="w-4 h-4 flex-shrink-0 group-hover:brightness-0 group-hover:invert"
+              style={{ display: "block", marginTop: "-1px" }}
+            />
+            Venue Vendors
+          </span>
+        </Link>
+
+        {/** Navigation bar */}
+        <nav className="flex flex-col gap-1 flex-1">
+          {navItems.map((item) => (
+            <button
+              key={item.key}
+              onClick={() => setActiveSection(item.key)}
+              className={`text-left px-4 py-2.5 rounded-lg text-sm font-medium transition-colors ${
+                activeSection === item.key
+                  ? "bg-blue-600 text-white"
+                  : "text-gray-600 hover:bg-gray-100"
+              }`}
+            >
+              {item.label}
+            </button>
+          ))}
+        </nav>
+
+        {/** Sign out button */}
+        <button
+          onClick={handleSignOut}
+          className="text-left px-4 py-2.5 rounded-lg text-sm font-medium text-gray-400 hover:text-red-500 hover:bg-red-50 transition-colors mt-4"
+        >
+          Sign Out
+        </button>
+      </aside>
+
+      {/** Main content displaying active section */}
+      <main className="flex-1 px-10 py-8 overflow-y-auto">
+        {/** Success message in case of booking submission */}
+        {successMessage && (
+          <div className="mb-4 rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-700">
+            {successMessage}
+          </div>
+        )}
+
+        {/** Welcome text */}
+        <div className="mb-8">
+          <h1 className="text-2xl font-bold text-gray-900">
+            Welcome back,{" "}
+            <span className="text-blue-600">{currentUser.name}</span>!
+          </h1>
+          <p className="text-sm text-gray-400 mt-1">
+            Here&apos;s your hirer dashboard. Use the sidebar to navigate.
+          </p>
+        </div>
+
+        {/** Show active section */}
+        <div key={activeSection} className="section-enter">
+          {/** Overview section */}
+          {activeSection === "overview" && (
+            /** Saved venues, booking stats */
+            <div className="grid grid-cols-3 gap-4">
+              {[
+                { label: "Saved Venues", value: favouriteVenueIds.length },
+                {
+                  label: "Pending Bookings",
+                  value: bookings.filter(
+                    (booking) =>
+                      booking.status ===
+                      Number.parseInt(BookingStatus.PENDING.toString()),
+                  ).length,
+                },
+                {
+                  label: "Confirmed Bookings",
+                  value: bookings.filter(
+                    (booking) =>
+                      booking.status ===
+                      Number.parseInt(BookingStatus.CONFIRMED.toString()),
+                  ).length,
+                },
+              ].map((card) => (
+                <div
+                  key={card.label}
+                  className="bg-white rounded-xl border border-gray-100 p-6"
+                >
+                  <p className="text-xs text-gray-400 mb-1">{card.label}</p>
+                  <p className="text-3xl font-bold text-blue-600">
+                    {card.value}
+                  </p>
+                </div>
+              ))}
+
+              {/** Quick links for navigation */}
+              <div className="col-span-3 bg-white rounded-xl border border-gray-100 p-6">
+                <h2 className="text-sm font-semibold text-gray-700 mb-2">
+                  Quick Links
+                </h2>
+                <div className="flex gap-3">
+                  {navItems.slice(1).map((item) => (
+                    <button
+                      key={item.key}
+                      onClick={() => setActiveSection(item.key)}
+                      className="px-4 py-2 text-xs font-medium border border-gray-200 rounded-full text-gray-600 hover:bg-blue-600 hover:text-white hover:border-blue-600 transition-colors"
+                    >
+                      {item.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/** Profile section */}
+          {activeSection === "profile" && (
+            <ProfileSection
+              onSave={handleProfileSave}
+              complianceDocs={complianceDocs}
+              reputationScore={reputationScore}
+              onUploadComplianceDoc={handleComplianceDocUpload}
+            />
+          )}
+
+          {/** Browse venues section */}
+          {activeSection === "venues" && (
+            <VenueListSection
+              venues={storedVenues}
+              favouriteVenueIds={favouriteVenueIds}
+              onToggleFavourite={toggleFavouriteVenue}
+              onBook={createBooking}
+            />
+          )}
+
+          {/** Preferred venues section */}
+          {activeSection === "preferred" && (
+            <FavouriteVenues
+              venues={favouriteVenues}
+              onRemoveClick={toggleFavouriteVenue}
+              onReorder={reorderFavourites}
+              onBook={createBooking}
+            />
+          )}
+
+          {/** Bookings section */}
+          {activeSection === "bookings" && (
+            <Bookings
+              bookings={bookings.toReversed()}
+              venues={storedVenues}
+              onCancelBooking={cancelBooking}
+            />
+          )}
+
+          {/** Reputation and history section */}
+          {activeSection === "history" && (
+            <HirerReputationView
+              bookings={bookings.toReversed()}
+              onCancelBooking={cancelBooking}
+              venues={storedVenues}
+              reputationScore={reputationScore}
+              vendorComments={vendorReviews}
+            />
+          )}
+        </div>
+      </main>
+    </div>
+  );
+}
+
+// Properties of profile section component
+interface ProfileSectionProps {
+  onSave: (name: string) => void;
+  complianceDocs: ComplianceDoc[];
+  reputationScore: number;
+  onUploadComplianceDoc: (docId: number, file: File) => void;
+}
+
+// Component for profile section
+function ProfileSection({
+  onSave,
+  complianceDocs,
+  reputationScore,
+  onUploadComplianceDoc,
+}: ProfileSectionProps) {
+  // User profile states
+  const [name, setName] = useState("");
+  const [phone, setPhone] = useState("");
+  const [bio, setBio] = useState("");
+  const [email, setEmail] = useState("");
+  const [avatar, setAvatar] = useState<string | null>(null);
+  // Editing states
+  const [success, setSuccess] = useState("");
+  const [error, setError] = useState("");
+
+  // Load user data from storage on load
+  useEffect(() => {
+    const stored = localStorage.getItem(storageKeys.currentUser);
+    if (!stored) return;
+    const current = JSON.parse(stored);
+    const users = JSON.parse(localStorage.getItem(storageKeys.users) || "[]");
+    const user = users.find(
+      (u: { email: string }) => u.email === current.email,
+    );
+    if (user) {
+      setName(user.name);
+      setPhone(user.phone || "");
+      setBio(user.bio || "");
+      setEmail(user.email);
+      setAvatar(user.avatar || null);
+    }
+  }, []);
+
+  // Handles change of avatar
+  const handleAvatarChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => setAvatar(reader.result as string);
+    reader.readAsDataURL(file);
+  };
+
+  // Handles profile save after editing
+  const handleSave = (e: React.FormEvent) => {
+    e.preventDefault();
+    setError("");
+    setSuccess("");
+
+    // Check if name is empty
+    if (!name.trim()) {
+      setError("Name cannot be empty.");
+      return;
+    }
+
+    // Check if phone number is valid Australian number
+    if (!/^04\d{8}$/.test(phone)) {
+      setError(
+        "Phone must be a valid Australian mobile number (e.g. 0411000001).",
+      );
+      return;
+    }
+
+    // Update user in local storage
+    // Can be replaced with custom hook/read/write helper functions in the future
+    const users = JSON.parse(localStorage.getItem(storageKeys.users) || "[]");
+    const updated = users.map((u: { email: string }) =>
+      u.email === email ? { ...u, name: name.trim(), phone, bio, avatar } : u,
+    );
+    localStorage.setItem(storageKeys.users, JSON.stringify(updated));
+
+    const current = JSON.parse(
+      localStorage.getItem(storageKeys.currentUser) || "{}",
+    );
+    localStorage.setItem(
+      storageKeys.currentUser,
+      JSON.stringify({ ...current, name: name.trim(), avatar }),
+    );
+
+    // Set success message
+    setSuccess("Profile updated successfully.");
+    onSave(name.trim());
+  };
+
+  // Mask email so that it is only partially shown
+  const maskedEmail = email
+    ? email.replace(/^(.{3})([^@]*)(@.+)$/, (_, a, _b, c) => `${a}******${c}`)
+    : "";
+
+  // First letter of first name for avatar
+  const initials = name
+    .trim()
+    .split(" ")
+    .map((w) => w[0])
+    .join("")
+    .toUpperCase()
+    .slice(0, 2);
+
+  return (
+    <div className="flex gap-6 items-start">
+      <div className="bg-white rounded-xl border border-gray-100 p-6 flex flex-col items-center gap-4 w-52 flex-shrink-0">
+        {/** Avatar */}
+        <div className="w-24 h-24 rounded-full overflow-hidden bg-blue-100 flex items-center justify-center border-2 border-blue-200">
+          {avatar ? (
+            <img
+              src={avatar}
+              alt="avatar"
+              className="w-full h-full object-cover"
+            />
+          ) : (
+            <span className="text-2xl font-bold text-blue-500">
+              {initials || "?"}
+            </span>
+          )}
+        </div>
+
+        {/** Upload photo as avatar */}
+        <label className="cursor-pointer text-xs font-medium text-blue-600 border border-blue-200 rounded-full px-4 py-1.5 hover:bg-blue-600 hover:text-white transition-colors">
+          Upload Photo
+          <input
+            type="file"
+            accept="image/*"
+            className="hidden"
+            onChange={handleAvatarChange}
+          />
+        </label>
+
+        {/** Removes photo from avatar */}
+        {avatar && (
+          <button
+            type="button"
+            onClick={() => setAvatar(null)}
+            className="text-xs text-gray-400 hover:text-red-500 transition-colors"
+          >
+            Remove photo
+          </button>
+        )}
+
+        {/** Show account type */}
+        <div className="mt-2 w-full text-center">
+          <p className="text-xs text-gray-400 mb-1">Account type</p>
+          <span className="text-xs font-semibold text-blue-600 bg-blue-50 border border-blue-100 rounded-full px-3 py-1">
+            Hirer
+          </span>
+        </div>
+      </div>
+
+      {/** Edit profile section */}
+      <div className="bg-white rounded-xl border border-gray-100 p-8 flex-1 max-w-lg">
+        <h2 className="text-base font-semibold text-gray-800 mb-6">
+          Edit Profile
+        </h2>
+        {/** Form to edit profile */}
+        <form onSubmit={handleSave} className="flex flex-col gap-5">
+          {/** Name */}
+          <div>
+            <label className="block text-xs text-gray-500 mb-1">Name</label>
+            <input
+              type="text"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              className="w-full border border-gray-200 rounded-lg px-4 py-2.5 text-sm text-gray-800 focus:outline-none focus:border-blue-500"
+            />
+          </div>
+          {/** Phone number */}
+          <div>
+            <label className="block text-xs text-gray-500 mb-1">Phone</label>
+            <input
+              type="text"
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+              placeholder="04XXXXXXXX"
+              className="w-full border border-gray-200 rounded-lg px-4 py-2.5 text-sm text-gray-800 focus:outline-none focus:border-blue-500"
+            />
+          </div>
+          {/** Bio */}
+          <div>
+            <label className="block text-xs text-gray-500 mb-1">
+              Bio <span className="text-gray-300">(optional)</span>
+            </label>
+            <textarea
+              value={bio}
+              onChange={(e) => setBio(e.target.value)}
+              placeholder="Tell vendors a bit about yourself..."
+              rows={3}
+              className="w-full border border-gray-200 rounded-lg px-4 py-2.5 text-sm text-gray-800 focus:outline-none focus:border-blue-500 resize-none"
+            />
+          </div>
+          {/** Email */}
+          <div>
+            <label className="block text-xs text-gray-500 mb-1">
+              Email <span className="text-gray-300">(cannot be changed)</span>
+            </label>
+            <input
+              type="text"
+              value={maskedEmail}
+              disabled
+              className="w-full border border-gray-100 rounded-lg px-4 py-2.5 text-sm text-gray-400 bg-gray-50 cursor-not-allowed"
+            />
+          </div>
+          {/** Password */}
+          <div>
+            <label className="block text-xs text-gray-500 mb-1">
+              Password{" "}
+              <span className="text-gray-300">(cannot be changed)</span>
+            </label>
+            <input
+              type="password"
+              value="placeholder"
+              disabled
+              className="w-full border border-gray-100 rounded-lg px-4 py-2.5 text-sm text-gray-400 bg-gray-50 cursor-not-allowed"
+            />
+          </div>
+
+          {/** Show error/success message */}
+          {error && <p className="text-xs text-red-500">{error}</p>}
+          {success && <p className="text-xs text-blue-600">{success}</p>}
+
+          {/** Save changes button */}
+          <button
+            type="submit"
+            className="w-full bg-blue-600 text-white text-sm font-semibold py-2.5 rounded-lg hover:bg-blue-700 transition-colors"
+          >
+            Save Changes
+          </button>
+        </form>
+      </div>
+
+      {/** Compliance docs section */}
+      <div className="bg-white rounded-xl border border-gray-100 p-8 flex-1 max-w-lg">
+        <h2 className="text-base font-semibold text-gray-800 mb-2">
+          Compliance Documents
+        </h2>
+
+        <p className="text-sm text-gray-500 mb-4">
+          Upload compliance documents to improve your credibility score and
+          increase your chances of successful hiring applications.
+        </p>
+
+        {/** Show credibility score based on compliance docs */}
+        <div className="mb-4 rounded-lg border border-blue-100 bg-blue-50 px-4 py-3 text-sm text-blue-700">
+          Credibility Score:{" "}
+          <span className="font-semibold">{reputationScore}%</span>
+        </div>
+
+        {/** Render compliance docs list */}
+        <div className="flex flex-col gap-4">
+          {complianceDocs.map((doc) => (
+            <div
+              key={doc.id}
+              className="rounded-lg border border-gray-200 p-4 flex flex-col gap-2"
+            >
+              <div className="flex items-center justify-between gap-4">
+                {/** Doc info */}
+                <div>
+                  <p className="text-sm font-semibold text-gray-800">
+                    {doc.type}
+                  </p>
+                  <p className="text-xs text-gray-500">{doc.docName}</p>
+                </div>
+
+                {/** Upload button */}
+                <label className="cursor-pointer rounded-full border border-blue-200 px-4 py-1.5 text-xs font-medium text-blue-600 hover:bg-blue-600 hover:text-white transition-colors">
+                  Upload
+                  <input
+                    type="file"
+                    accept=".pdf,.jpg,.jpeg,.png,.webp"
+                    className="hidden"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (!file) return;
+                      onUploadComplianceDoc(doc.id, file);
+                      e.currentTarget.value = "";
+                    }}
+                  />
+                </label>
+              </div>
+
+              {/** Show uploaded doc file and date or placeholder */}
+              <div className="text-xs text-gray-500">
+                {doc.uploadedAt ? (
+                  <>
+                    Uploaded: {new Date(doc.uploadedAt).toLocaleDateString()}
+                    {doc.fileName ? ` • ${doc.fileName}` : ""}
+                  </>
+                ) : (
+                  "No file uploaded yet."
+                )}
+              </div>
+
+              {/** Calculated score of doc based on file size (and theoretically content) */}
+              <div className="text-xs text-gray-500">
+                Score:{" "}
+                <span className="font-medium text-gray-700">{doc.score}%</span>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// Venue list section properties
+interface VenueListSectionProps {
+  venues: Venue[];
+  favouriteVenueIds: number[];
+  onToggleFavourite: (venueId: number) => void;
+  onBook: (
+    venueId: number,
+    eventName: string,
+    numGuests: number,
+    startDate: string,
+    endDate: string,
+    price: number,
+  ) => void;
+}
+
+// Venue list section component
+function VenueListSection({
+  venues,
+  favouriteVenueIds,
+  onToggleFavourite,
+  onBook,
+}: VenueListSectionProps) {
+  return (
+    <div>
+      {/** Decription of tab */}
+      <p className="text-sm text-gray-700 mb-2">
+        Browse through our premium collection of venues across the whole of
+        Australia and find the venue that suits Your next event best.
+      </p>
+        
+      {/** Venues list */}
+      <VenueList
+        items={venues}
+        favouriteVenueIdSet={favouriteVenueIds}
+        onToggleFavourite={onToggleFavourite}
+        onBook={onBook}
+      />
+    </div>
+  );
+}
