@@ -75,6 +75,9 @@ export default function HirerDashboard() {
   // Success message state for booking application submissions
   const [successMessage, setSuccessMessage] = useState("");
 
+  // Loading state while fetching venues from API
+  const [venuesFetchLoading, setVenuesFetchLoading] = useState(false);
+
   // Load current user from localStorage
   useEffect(() => {
     ensureInitialVenues();
@@ -90,6 +93,60 @@ export default function HirerDashboard() {
     setValue: setStoredVenues,
     isLoaded: venuesLoaded,
   } = useLocalStorageState<Venue[]>(storageKeys.venues, []);
+
+  // Load venues from backend first, fall back to local if unavailable
+  useEffect(() => {
+    if (!venuesLoaded) return;
+
+    async function fetchVenues() {
+      setVenuesFetchLoading(true);
+      try {
+        const res = await fetch("/api/venues");
+        if (res.ok) {
+          const data = await res.json();
+          const raw: Record<string, unknown>[] = Array.isArray(data)
+            ? data
+            : Array.isArray(data.venues)
+            ? data.venues
+            : [];
+
+          // Keep old venue shape for UI
+          const mapped: Venue[] = raw.map((v) => ({
+            id: Number(v.id ?? v.venue_id ?? 0),
+            vendorId: Number(v.vendorId ?? v.vendor_id ?? 0),
+            name: String(v.name ?? ""),
+            description: String(v.description ?? ""),
+            address: String(v.address ?? ""),
+            latitude: v.latitude != null ? Number(v.latitude) : undefined,
+            longitude: v.longitude != null ? Number(v.longitude) : undefined,
+            capacity: Number(v.capacity ?? 0),
+            pricePerHour: Number(v.pricePerHour ?? v.price_per_hour ?? 0),
+            imgUrl:
+              v.imgUrl != null
+                ? String(v.imgUrl)
+                : v.imageUrl != null
+                ? String(v.imageUrl)
+                : v.image_url != null
+                ? String(v.image_url)
+                : undefined,
+            isFeatured: Boolean(v.isFeatured ?? v.is_featured ?? false),
+            isActive: Boolean(v.isActive ?? v.is_active ?? true),
+            createdAt: String(v.createdAt ?? v.created_at ?? new Date().toISOString()),
+            updatedAt: String(v.updatedAt ?? v.updated_at ?? new Date().toISOString()),
+          }));
+
+          setStoredVenues(mapped);
+        }
+        // Use local venues if backend is not ready
+      } catch {
+        // Use local venues if backend is not ready
+      } finally {
+        setVenuesFetchLoading(false);
+      }
+    }
+
+    fetchVenues();
+  }, [venuesLoaded]);
 
   // Use custom hook for reading/writing favourite venue ids of hirer from/to local storage
   const {
@@ -223,8 +280,8 @@ export default function HirerDashboard() {
     setFavouriteVenueIds(reordered.map((venue: Venue) => venue.id));
   };
 
-  // Creates a booking with given user input and stores it in local storage
-  const createBooking = (
+  // Send booking to backend first
+  const createBooking = async (
     venueId: number,
     eventName: string,
     numGuests: number,
@@ -238,24 +295,71 @@ export default function HirerDashboard() {
       return;
     }
 
-    // New booking
-    const newBooking: Booking = {
+    // Basic guards — form already validates these but just in case
+    if (!eventName.trim()) return;
+    if (numGuests <= 0) return;
+    if (new Date(startDate) >= new Date(endDate)) return;
+
+    // Local booking as fallback
+    const localBooking: Booking = {
       id: Date.now(),
       hirerId: currentUser.id,
-      venueId: venueId,
-      vendorId: vendorId,
-      eventName: eventName,
-      numGuests: numGuests,
+      venueId,
+      vendorId,
+      eventName,
+      numGuests,
       startAt: startDate,
       endAt: endDate,
-      totalPrice: totalPrice,
+      totalPrice,
       status: "pending",
       createdAt: Date.now().toString(),
-      updatedAt: Date.now().toString()
+      updatedAt: Date.now().toString(),
     };
 
+    let bookingToSave = localBooking;
+
+    const token = localStorage.getItem("vv_token");
+
+    try {
+      const res = await fetch("/api/bookings", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify({
+          venueId,
+          hirerId: currentUser.id,
+          eventName,
+          numGuests,
+          startDate,
+          endDate,
+          totalPrice,
+          // Keep pending status for vendor review
+          status: "pending",
+        }),
+      });
+
+      if (res.ok) {
+        const data = await res.json();
+        // Use backend booking if it has an id
+        if (data && data.id) {
+          bookingToSave = {
+            ...localBooking,
+            id: data.id,
+            vendorId: data.vendorId ?? vendorId,
+            createdAt: data.createdAt ?? localBooking.createdAt,
+            updatedAt: data.updatedAt ?? localBooking.updatedAt,
+          };
+        }
+      }
+      // Save locally if backend is not ready
+    } catch {
+      // Save locally if backend is not ready
+    }
+
     // Update state (and local storage)
-    setStoredBookings((prev: Booking[]) => [...prev, newBooking]);
+    setStoredBookings((prev: Booking[]) => [...prev, bookingToSave]);
 
     // Show success message
     setSuccessMessage(
@@ -512,12 +616,17 @@ export default function HirerDashboard() {
 
           {/** Browse venues section */}
           {activeSection === "venues" && (
-            <VenueListSection
-              venues={storedVenues}
-              favouriteVenueIds={favouriteVenueIds}
-              onToggleFavourite={toggleFavouriteVenue}
-              onBook={createBooking}
-            />
+            <div>
+              {venuesFetchLoading && (
+                <p className="text-xs text-gray-400 mb-3">Loading latest venues...</p>
+              )}
+              <VenueListSection
+                venues={storedVenues}
+                favouriteVenueIds={favouriteVenueIds}
+                onToggleFavourite={toggleFavouriteVenue}
+                onBook={createBooking}
+              />
+            </div>
           )}
 
           {/** Preferred venues section */}
