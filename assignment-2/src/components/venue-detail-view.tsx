@@ -44,9 +44,9 @@ export default function VenueDetailView({
       {/** Venue details */}
       <div className="bg-white rounded-xl shadow-md border border-gray-100 overflow-hidden">
         {/** Header image */}
-        {venue.img ? (
+        {venue.imgUrl ? (
           <img
-            src={venue.img}
+            src={venue.imgUrl}
             alt={venue.name}
             className="w-full object-cover mt-0"
             style={{ height: "280px" }}
@@ -148,7 +148,7 @@ export default function VenueDetailView({
                 <line x1="12" y1="1" x2="12" y2="23" />
                 <path d="M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6" />
               </svg>
-              <span>${venue.price} AUD per day</span>
+              <span>${venue.pricePerDay} AUD per day</span>
             </div>
             {/** Description */}
             <div className="flex items-start gap-2 text-sm text-gray-600">
@@ -164,7 +164,7 @@ export default function VenueDetailView({
                 <line x1="16" y1="13" x2="8" y2="13" />
                 <line x1="16" y1="17" x2="8" y2="17" />
               </svg>
-              <span className="leading-relaxed">{venue.desc}</span>
+              <span className="leading-relaxed">{venue.description}</span>
             </div>
           </div>
 

@@ -1,8 +1,6 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/router";
-import { initDummyUsers, findUser } from "@/data/dummy-users";
-import { storageKeys } from "@/lib/storage";
 
 const slides = [
   "/images/ibrahim-boran-m8YjB0noWiY-unsplash.jpg",
@@ -41,10 +39,6 @@ export default function SignIn() {
   const [success, setSuccess] = useState("");
 
   useEffect(() => {
-    void initDummyUsers();
-  }, []);
-
-  useEffect(() => {
     const timer = setInterval(() => {
       setCurrent((prev) => (prev + 1) % slides.length);
     }, 4000);
@@ -76,21 +70,9 @@ export default function SignIn() {
       refreshCaptcha();
       return;
     }
-    const user = await findUser(email, password);
-    if (!user) {
-      setError("Incorrect email or password.");
-      refreshCaptcha();
-      return;
-    }
 
     // Save current user to localStorage for dashboard use
-    localStorage.setItem(storageKeys.currentUser, JSON.stringify(user));
-    setSuccess(`Welcome back, ${user.name}! Redirecting...`);
-    setTimeout(() => {
-      router.push(
-        user.role === "hirer" ? "/hirer-dashboard" : "/vendor-dashboard",
-      );
-    }, 1000);
+    // TODO: Instead set currentUser as context? Don't use localStorage anymore
   };
 
   return (

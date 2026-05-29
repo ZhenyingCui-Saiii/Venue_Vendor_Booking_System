@@ -1,19 +1,10 @@
 // Dummy user data for local development (stored in localStorage)
 
+import { User } from "@/lib/common-datatypes";
 import { storageKeys } from "@/lib/storage";
 
-export type UserRole = "hirer" | "vendor";
 
-// Interface for user
-export interface User {
-  id: number;
-  name: string;
-  email: string;
-  password: string;
-  phone: string;
-  role: UserRole;
-}
-
+/*
 // Dummy users
 const initialUsers: User[] = [
   // Hirers
@@ -67,6 +58,7 @@ const initialUsers: User[] = [
     role: "vendor",
   },
 ];
+*/
 
 // Hashes password for storing in database/localStorage
 async function hashPassword(password: string): Promise<string> {
@@ -77,6 +69,7 @@ async function hashPassword(password: string): Promise<string> {
   return hashArray.map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
+/*
 // Initializes dummy users
 export async function initDummyUsers() {
   if (typeof window === "undefined") return;
@@ -113,3 +106,4 @@ export async function findUser(
   const hashed = await hashPassword(password);
   return users.find((u) => u.email === email && u.password === hashed) ?? null;
 }
+*/

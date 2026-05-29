@@ -31,7 +31,7 @@ export function calculatePrice(
 
   const diffHours = Math.ceil(diffMs / (1000 * 60 * 60));
 
-  return diffHours * venue.price;
+  return diffHours * venue.pricePerDay;
 }
 
 // Formats date to well-formed local date time string
@@ -105,7 +105,7 @@ export function validateBookingForm(
 // based on given booking status
 export function getBookingStatusHeader(status: BookingStatus) {
   switch (status) {
-    case BookingStatus.PENDING:
+    case "pending":
       return (
         <h2>
           <p className="icon-text booking-header pending-text">
@@ -114,7 +114,7 @@ export function getBookingStatusHeader(status: BookingStatus) {
           </p>
         </h2>
       );
-    case BookingStatus.CONFIRMED:
+    case "confirmed":
       return (
         <h2>
           <p className="icon-text booking-header confirmed-text">
@@ -123,7 +123,7 @@ export function getBookingStatusHeader(status: BookingStatus) {
           </p>
         </h2>
       );
-    case BookingStatus.DECLINED:
+    case "declined":
       return (
         <h2>
           <p className="icon-text booking-header declined-text">
@@ -132,7 +132,7 @@ export function getBookingStatusHeader(status: BookingStatus) {
           </p>
         </h2>
       );
-    case BookingStatus.CANCELLED:
+    case "cancelled":
       return (
         <h2>
           <p className="icon-text booking-header cancelled-text">
@@ -141,7 +141,7 @@ export function getBookingStatusHeader(status: BookingStatus) {
           </p>
         </h2>
       );
-    case BookingStatus.CANCELLED_LATE:
+    case "cancelledLate":
       return (
         <h2>
           <p className="icon-text booking-header cancelled-text">

@@ -5,6 +5,7 @@ import LocationFilter from "./location-filter";
 import Booking from "./booking-form";
 import { Venue } from "@/lib/common-datatypes";
 import { geocodeAddress, getDistanceInKm } from "@/lib/location-filter-helpers";
+import { Coordinates } from '../lib/common-datatypes';
 
 // Properties of venue list component
 interface VenueListProps {
@@ -71,8 +72,14 @@ export default function VenueList({
           let distance = range + 1;
 
           // use pre-saved coords if possible, else call API again (should not happen normally)
-          const venueCoords =
-            venue.coords ?? (await geocodeAddress(venue.address));
+          let venueCoords: Coordinates | null = {
+            latitude: venue.latitude, 
+            longitude: venue.longitude
+          };
+
+          if (venueCoords === null || venueCoords.latitude === undefined || venueCoords.longitude === undefined) {
+             venueCoords = await geocodeAddress(venue.address);
+          }
 
           // skip venue if address is invalid
           if (!venueCoords) {
@@ -80,10 +87,10 @@ export default function VenueList({
           }
 
           distance = getDistanceInKm(
-            center.latitude,
-            center.longitude,
-            venueCoords.latitude,
-            venueCoords.longitude,
+            center.latitude!,
+            center.longitude!,
+            venueCoords.latitude!,
+            venueCoords.longitude!,
           );
 
           // too far away = not included
@@ -122,7 +129,7 @@ export default function VenueList({
     return venues.filter(
       (v) =>
         v.name.toLowerCase().includes(query) ||
-        v.desc.toLowerCase().includes(query),
+        v.description.toLowerCase().includes(query),
     );
   };
 
@@ -233,9 +240,9 @@ export default function VenueList({
                     {/** Header of venue tile */}
                     <div className="relative">
                       {/** Venue image */}
-                      {item.img ? (
+                      {item.imgUrl ? (
                         <img
-                          src={item.img}
+                          src={item.imgUrl}
                           alt={item.name}
                           className="w-full object-cover mt-0"
                           style={{ height: "180px" }}
@@ -338,7 +345,7 @@ export default function VenueList({
                             <line x1="12" y1="1" x2="12" y2="23" />
                             <path d="M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6" />
                           </svg>
-                          <span>${item.price} AUD per day</span>
+                          <span>${item.pricePerDay} AUD per day</span>
                         </div>
 
                         {/** Description */}
@@ -356,7 +363,7 @@ export default function VenueList({
                             <line x1="16" y1="17" x2="8" y2="17" />
                           </svg>
                           <span className="line-clamp-2 leading-relaxed">
-                            {item.desc}
+                            {item.description}
                           </span>
                         </div>
                       </div>

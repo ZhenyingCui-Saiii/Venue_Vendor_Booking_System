@@ -7,11 +7,10 @@ import { ensureInitialVenues } from "@/data/sample-venues";
 import FavouriteVenues from "./favourite-venues";
 import Bookings from "./hirer-bookings";
 import VenueList from "@/components/venue-list";
-import { User } from "@/data/dummy-users";
+import { User } from "@/lib/common-datatypes";
 import HirerReputationView from "@/components/hirer-reputation";
 import {
   Booking,
-  BookingStatus,
   ComplianceDoc,
   LATE_BOOKING_CANCELLATION,
   MAX_UPLOAD_FILE_SIZE,
@@ -34,8 +33,7 @@ const navItems = [
 // Hard-coded sample vendor comment for reputations & history tab
 const exampleVendorComment: VendorComment = {
   id: 1,
-  applicantId: 7,
-  applicantName: "Paul Hirer",
+  bookingId: 7,
   text: "Very professional and easy to work with. Communication was clear throughout the booking process, and the venue was left in excellent condition after the event.",
   createdAt: new Date().toISOString(),
 };
@@ -238,13 +236,15 @@ export default function HirerDashboard() {
     const newBooking: Booking = {
       id: Date.now(),
       hirerId: currentUser.id,
-      venueId,
-      eventName,
-      numGuests,
-      startDate,
-      endDate,
-      price,
-      status: BookingStatus.PENDING,
+      venueId: venueId,
+      eventName: eventName,
+      numGuests: numGuests,
+      startAt: startDate,
+      endAt: endDate,
+      totalPrice: 1200,
+      status: "pending",
+      createdAt: Date.now().toString(),
+      updatedAt: Date.now().toString()
     };
 
     // Update state (and local storage)
@@ -287,7 +287,7 @@ export default function HirerDashboard() {
       }
 
       // Parse start date of hiring
-      const startDate = Date.parse(bookingToCancel.startDate);
+      const startDate = Date.parse(bookingToCancel.startAt);
 
       // Calculate diff between start and cancellation date
       const diffMs = startDate - currentDate.getTime();
@@ -298,11 +298,11 @@ export default function HirerDashboard() {
       // check whether the user still needs to pay
       const updatedBooking: Booking = {
         ...bookingToCancel,
-        cancelDate: currentDate.toISOString(),
+        cancelledAt: currentDate.toISOString(),
         status:
           diffDays < LATE_BOOKING_CANCELLATION
-            ? BookingStatus.CANCELLED_LATE
-            : BookingStatus.CANCELLED,
+            ? "cancelledLate"
+            : "cancelled",
       };
 
       // Replace booking with updated booking in array
@@ -432,7 +432,7 @@ export default function HirerDashboard() {
         <div className="mb-8">
           <h1 className="text-2xl font-bold text-gray-900">
             Welcome back,{" "}
-            <span className="text-blue-600">{currentUser.name}</span>!
+            <span className="text-blue-600">{currentUser.firstName}</span>!
           </h1>
           <p className="text-sm text-gray-400 mt-1">
             Here&apos;s your hirer dashboard. Use the sidebar to navigate.
@@ -451,16 +451,14 @@ export default function HirerDashboard() {
                   label: "Pending Bookings",
                   value: bookings.filter(
                     (booking) =>
-                      booking.status ===
-                      Number.parseInt(BookingStatus.PENDING.toString()),
+                      booking.status === "pending",
                   ).length,
                 },
                 {
                   label: "Confirmed Bookings",
                   value: bookings.filter(
                     (booking) =>
-                      booking.status ===
-                      Number.parseInt(BookingStatus.CONFIRMED.toString()),
+                      booking.status === "confirmed",
                   ).length,
                 },
               ].map((card) => (
@@ -815,9 +813,9 @@ function ProfileSection({
                 {/** Doc info */}
                 <div>
                   <p className="text-sm font-semibold text-gray-800">
-                    {doc.type}
+                    {doc.mimeType}
                   </p>
-                  <p className="text-xs text-gray-500">{doc.docName}</p>
+                  <p className="text-xs text-gray-500">{doc.documentType}</p>
                 </div>
 
                 {/** Upload button */}

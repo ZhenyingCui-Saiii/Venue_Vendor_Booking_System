@@ -1,36 +1,56 @@
 // Common data types are stored here
 
+export type UserRole = "hirer" | "vendor" | "admin";
+
+// Interface for user
+export interface User {
+  id: number;
+  firstName: string;
+  lastName: string;
+  email: string;
+  phone?: string;
+  role: UserRole;
+  avatarUrl?: string;
+  bio?: string;
+  createdAt: string;
+  updatedAt: string;
+  isActive: boolean;
+}
+
 // Data type for venues
 export type Venue = {
   id: number;
   vendorId: number;
   name: string;
+  description: string;
   address: string;
-  coords: { latitude: number; longitude: number } | null;
+  latitude?: number;
+  longitude?: number;
   capacity: number;
-  price: number;
-  img?: string;
-  desc: string;
-  blockedDates: string[];
+  pricePerDay: number;
+  imgUrl?: string;
+  isFeatured: boolean;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
 };
 
 // Data type for coordinates used in location filter
 export interface Coordinates {
-  latitude: number;
-  longitude: number;
+  latitude?: number;
+  longitude?: number;
 }
 
 // Constant to define late booking cancellation
 export const LATE_BOOKING_CANCELLATION = 14;
 
-// Enum type for booking status
-export enum BookingStatus {
-  PENDING = 0,
-  CONFIRMED = 1,
-  DECLINED = 2,
-  CANCELLED = 3,
-  CANCELLED_LATE = 4,
-}
+// Type for booking status
+export type BookingStatus =
+  | "pending"
+  | "confirmed"
+  | "declined"
+  | "cancelled"
+  | "cancelledLate";
 
 // Data type for bookings
 export type Booking = {
@@ -39,16 +59,39 @@ export type Booking = {
   venueId: number;
   eventName: string;
   numGuests: number;
-  startDate: string;
-  endDate: string;
-  price: number;
+  startAt: string;
+  endAt: string;
+  totalPrice: number;
   status: BookingStatus;
-  confirmOrDeclineDate?: string;
-  cancelDate?: string;
+  hirerNote?: string;
+  statusChangedAt?: string;
+  cancelledAt?: string;
+  createdAt: string;
+  updatedAt: string;
 };
 
+// Data type for blocked dates for venues
+export interface BlockedTimeslot {
+  id: number;
+  venueId: number;
+  startAt: string;
+  endAt: string;
+  reason?: string;
+  createdAt: string;
+}
+
+// Data type for favourite venue/saved venue by hirer
+export interface FavouriteVenue {
+  id: number;
+  hirerId: number;
+  venueId: number;
+  rankOrder: number;
+  savedAt: string;
+}
+
 // Data type for booking applications in vendor view
-export interface Application {
+// USE BOOKING DATA TYPE INSTEAD
+/*export interface Application {
   id: number;
   name: string;
   email: string;
@@ -57,7 +100,7 @@ export interface Application {
   status: "pending" | "approved" | "rejected";
   note?: string;
   confirmed?: boolean;
-}
+}*/
 
 // Data type for hiring history of venues in vendor's view
 export interface HireRecord {
@@ -86,34 +129,35 @@ export const SUPPORTED_FILE_TYPES = [
 // Data type for compliance docs
 export interface ComplianceDoc {
   id: number;
-  hirer: string;
-  docName: string;
-  type: string;
-  uploadedAt: string;
-  required: boolean;
+  hirerId: number;
+  documentType: string;
+  fileName: string;
+  mimeType: string;
+  sizeBytes: number;
+  fileData?: string;
   score: number;
   verified: boolean;
-
-  fileName?: string;
-  mimeType?: string;
-  sizeBytes?: number;
-
-  base64Data?: string;
+  uploadedAt: string;
 }
 
-// Data type for vendor comments on hirers
-export interface VendorComment {
+// Data type for public ratings:
+// Used by vendors to rate hirers and by hirers to rate venues
+export interface Rating {
   id: number;
-  applicantId: number;
-  applicantName: string;
-  text: string;
+  bookingId: number;
+  rating: number;
+  comment?: string;
   createdAt: string;
 }
 
-// Data type for blocked dates for venues
-export interface BlockedDate {
+export type HirerRating = Rating;
+export type VenueReview = Rating;
+
+// Data type for vendor comments on hirers
+// before confirming booking (application note)
+export interface VendorComment {
   id: number;
-  venue: string;
-  from: string;
-  to: string;
+  bookingId: number;
+  text: string;
+  createdAt: string;
 }

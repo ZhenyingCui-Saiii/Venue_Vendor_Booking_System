@@ -4,11 +4,10 @@ import { useRouter } from "next/router";
 import { storageKeys, readStorage, writeStorage } from "@/lib/storage";
 import { useLocalStorageState } from "@/lib/custom-hooks";
 import {
-  Application,
   HireRecord,
   ComplianceDoc,
   VendorComment,
-  BlockedDate,
+  BlockedTimeslot,
 } from "@/lib/common-datatypes";
 
 const navItems = [
@@ -32,145 +31,6 @@ const venueLocationMap: Record<string, string> = {
   "Concert Venue South": "315 Clarendon St, South Melbourne VIC 3205",
   "Conference Venue West": "432 Church St, Richmond VIC 3121",
 };
-
-const seedApplications: Application[] = [
-  {
-    id: 1,
-    name: "Alice Wang",
-    email: "alice@example.com",
-    venue: "Wedding Venue North",
-    date: "2026-05-10",
-    status: "pending",
-  },
-  {
-    id: 2,
-    name: "Bob Chen",
-    email: "bob@example.com",
-    venue: "Concert Venue South",
-    date: "2026-05-14",
-    status: "approved",
-  },
-  {
-    id: 3,
-    name: "Carol Smith",
-    email: "carol@example.com",
-    venue: "Conference Venue West",
-    date: "2026-05-18",
-    status: "pending",
-  },
-  {
-    id: 4,
-    name: "David Lee",
-    email: "david@example.com",
-    venue: "Wedding Venue North",
-    date: "2026-05-22",
-    status: "rejected",
-  },
-];
-
-const seedHistory: HireRecord[] = [
-  {
-    id: 1,
-    hirer: "Alice Wang",
-    email: "alice@example.com",
-    phone: "0411 000 001",
-    venue: "Wedding Venue North",
-    from: "2026-02-10",
-    to: "2026-02-11",
-    total: 2400,
-    eventName: "Spring Wedding",
-    guestCount: 180,
-  },
-  {
-    id: 2,
-    hirer: "Bob Chen",
-    email: "bob@example.com",
-    phone: "0422 000 002",
-    venue: "Concert Venue South",
-    from: "2026-03-15",
-    to: "2026-03-15",
-    total: 1500,
-    eventName: "Indie Music Night",
-    guestCount: 320,
-  },
-  {
-    id: 3,
-    hirer: "Carol Smith",
-    email: "carol@example.com",
-    phone: "0433 000 003",
-    venue: "Conference Venue West",
-    from: "2026-04-05",
-    to: "2026-04-05",
-    total: 500,
-    eventName: "Q2 Strategy Meeting",
-    guestCount: 15,
-  },
-  {
-    id: 4,
-    hirer: "Emma Johnson",
-    email: "emma@example.com",
-    phone: "0444 000 004",
-    venue: "Wedding Venue North",
-    from: "2026-03-01",
-    to: "2026-03-02",
-    total: 2400,
-    eventName: "Garden Wedding",
-    guestCount: 200,
-  },
-];
-
-const seedDocuments: ComplianceDoc[] = [
-  {
-    id: 1,
-    hirer: "Alice Wang",
-    docName: "Public Liability Insurance",
-    type: "Insurance",
-    uploadedAt: "2026-04-01",
-    verified: true,
-    required: false,
-    score: 90,
-  },
-  {
-    id: 2,
-    hirer: "Alice Wang",
-    docName: "Event Permit – City Council",
-    type: "Permit",
-    uploadedAt: "2026-04-03",
-    verified: false,
-    required: false,
-    score: 80,
-  },
-  {
-    id: 3,
-    hirer: "Bob Chen",
-    docName: "Public Liability Insurance",
-    type: "Insurance",
-    uploadedAt: "2026-04-10",
-    verified: true,
-    required: false,
-    score: 100,
-  },
-  {
-    id: 4,
-    hirer: "Carol Smith",
-    docName: "Catering License",
-    type: "License",
-    uploadedAt: "2026-04-12",
-    verified: false,
-    required: false,
-    score: 50,
-  },
-  {
-    id: 5,
-    hirer: "Carol Smith",
-    docName: "Fire Safety Certificate",
-    type: "Certificate",
-    uploadedAt: "2026-04-13",
-    verified: true,
-    required: false,
-    score: 70,
-  },
-];
 
 function loadProfile() {
   if (typeof window === "undefined")
@@ -232,6 +92,13 @@ export default function VendorDashboard() {
     (router.query.section as string | undefined) ?? sectionState;
   const [vendorName, setVendorName] = useState(() => loadProfile().vendorName);
 
+  // TODO: Acquire open applications via bookings that are still pending
+  // and acquire hirer record by bookings from the past (endAt > now() && status===confirmed).
+  // Acquire hirer compliance docs info via bookings (hirerId is given).
+  // Acquire vendor comments via VendorComment table, where booking id is given.
+  // Acquire blocked timeslots from BlcokedTimeslot table, where venue id is given.
+
+  /*
   const { value: applications, setValue: setApplications } =
     useLocalStorageState<Application[]>(
       storageKeys.applications,
@@ -249,7 +116,8 @@ export default function VendorDashboard() {
     VendorComment[]
   >(storageKeys.vendorNotes, []);
   const { value: blockedDates, setValue: setBlockedDates } =
-    useLocalStorageState<BlockedDate[]>(storageKeys.blockedDates, []);
+    useLocalStorageState<BlockedTimeslot[]>(storageKeys.blockedDates, []);
+  */
 
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [confirmMsg, setConfirmMsg] = useState<{
@@ -327,11 +195,11 @@ export default function VendorDashboard() {
 
   const addBlockedDate = () => {
     if (!blockForm.from || !blockForm.to) return;
-    const entry: BlockedDate = {
+    const entry: BlockedTimeslot = {
       id: Date.now(),
-      venue: blockForm.venue,
-      from: blockForm.from,
-      to: blockForm.to,
+      venueId: blockForm.venue,
+      startAt: blockForm.from,
+      endAt: blockForm.to,
     };
     const next = [...blockedDates, entry];
     setBlockedDates(next);
@@ -527,7 +395,7 @@ export default function VendorDashboard() {
               <div className="grid grid-cols-2 gap-4">
                 {sortedApplications.map((a) => {
                   const applicantDocs = documents.filter(
-                    (d) => d.hirer === a.name,
+                    (d) => d.hirerId === a.name,
                   );
                   const savedComment = comments.find(
                     (c) => c.applicantId === a.id,
@@ -576,7 +444,7 @@ export default function VendorDashboard() {
                                   key={d.id}
                                   className={`inline-flex items-center gap-1 text-[10px] font-medium px-2 py-0.5 rounded-full border ${d.verified ? "bg-green-50 text-green-600 border-green-200" : "bg-yellow-50 text-yellow-600 border-yellow-200"}`}
                                 >
-                                  {d.docName} ·{" "}
+                                  {d.documentType} ·{" "}
                                   {d.verified ? "Verified" : "Pending"}
                                 </span>
                               ))}
@@ -713,7 +581,7 @@ export default function VendorDashboard() {
                         {isOpen &&
                           (() => {
                             const hirerDocs = documents.filter(
-                              (d) => d.hirer === h.hirer,
+                              (d) => d.hirerId === h.hirer,
                             );
                             return (
                               <tr
@@ -814,7 +682,7 @@ export default function VendorDashboard() {
                                               key={d.id}
                                               className={`inline-flex items-center gap-1 text-[10px] font-medium px-2 py-0.5 rounded-full border w-fit ${d.verified ? "bg-green-50 text-green-600 border-green-200" : "bg-yellow-50 text-yellow-600 border-yellow-200"}`}
                                             >
-                                              {d.docName} ·{" "}
+                                              {d.documentType} ·{" "}
                                               {d.verified
                                                 ? "Verified"
                                                 : "Pending"}
@@ -860,10 +728,10 @@ export default function VendorDashboard() {
                       className="hover:bg-gray-50 transition-colors"
                     >
                       <td className="px-6 py-3 font-medium text-gray-800">
-                        {d.hirer}
+                        {d.hirerId}
                       </td>
-                      <td className="px-6 py-3 text-gray-600">{d.docName}</td>
-                      <td className="px-6 py-3 text-gray-500">{d.type}</td>
+                      <td className="px-6 py-3 text-gray-600">{d.documentType}</td>
+                      <td className="px-6 py-3 text-gray-500">{d.mimeType}</td>
                       <td className="px-6 py-3 text-gray-500">
                         {d.uploadedAt}
                       </td>
@@ -957,7 +825,7 @@ export default function VendorDashboard() {
                         .filter((a) => a.confirmed)
                         .map((a) => {
                           const hirerDocs = documents.filter(
-                            (d) => d.hirer === a.name,
+                            (d) => d.hirerId === a.name,
                           );
                           const hirerNote = comments.find(
                             (c) => c.applicantId === a.id,
@@ -991,7 +859,7 @@ export default function VendorDashboard() {
                                         key={d.id}
                                         className={`inline-flex items-center gap-1 text-[10px] font-medium px-2 py-0.5 rounded-full border w-fit ${d.verified ? "bg-green-50 text-green-600 border-green-200" : "bg-yellow-50 text-yellow-600 border-yellow-200"}`}
                                       >
-                                        {d.docName} ·{" "}
+                                        {d.documentType} ·{" "}
                                         {d.verified ? "Verified" : "Pending"}
                                       </span>
                                     ))}
@@ -1094,9 +962,9 @@ export default function VendorDashboard() {
                           key={b.id}
                           className="hover:bg-gray-50 transition-colors"
                         >
-                          <td className="px-4 py-2 text-gray-700">{b.venue}</td>
-                          <td className="px-4 py-2 text-gray-500">{b.from}</td>
-                          <td className="px-4 py-2 text-gray-500">{b.to}</td>
+                          <td className="px-4 py-2 text-gray-700">{b.venueId}</td>
+                          <td className="px-4 py-2 text-gray-500">{b.startAt}</td>
+                          <td className="px-4 py-2 text-gray-500">{b.endAt}</td>
                           <td className="px-4 py-2 text-right">
                             <button
                               onClick={() => removeBlockedDate(b.id)}

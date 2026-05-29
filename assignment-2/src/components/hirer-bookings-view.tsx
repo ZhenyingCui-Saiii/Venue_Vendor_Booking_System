@@ -65,12 +65,12 @@ export default function HirerBookingsView({
 
                 // Check if booking is already cancelled
                 const isCancelled =
-                  booking.status === BookingStatus.CANCELLED ||
-                  booking.status === BookingStatus.CANCELLED_LATE;
+                  booking.status === "cancelled" ||
+                  booking.status === "cancelledLate";
 
                 // State for display of cancel button
                 const canCancel =
-                  !isCancelled && booking.status !== BookingStatus.DECLINED;
+                  !isCancelled && booking.status !== "declined";
 
                 // Booking display
                 return (
@@ -79,9 +79,9 @@ export default function HirerBookingsView({
                     className={`bg-white rounded-xl shadow-md border border-gray-100 overflow-hidden flex flex-col transition-all hover:scale-[1.02] hover:shadow-lg ${isCancelled ? "opacity-60 grayscale-[30%]" : ""}`}
                   >
                     {/** Header image of venue */}
-                    {venue.img ? (
+                    {venue.imgUrl ? (
                       <img
-                        src={venue.img}
+                        src={venue.imgUrl}
                         alt={venue.name}
                         className="w-full object-cover mt-0"
                         style={{ height: "160px" }}
@@ -137,8 +137,8 @@ export default function HirerBookingsView({
                             <line x1="3" y1="10" x2="21" y2="10" />
                           </svg>
                           <span>
-                            {new Date(booking.startDate).toUTCString()} →{" "}
-                            {new Date(booking.endDate).toUTCString()}
+                            {new Date(booking.startAt).toUTCString()} →{" "}
+                            {new Date(booking.endAt).toUTCString()}
                           </span>
                         </div>
 
@@ -186,7 +186,7 @@ export default function HirerBookingsView({
                             <path d="M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6" />
                           </svg>
                           <span className="font-semibold text-blue-600">
-                            ${booking.price} AUD
+                            ${booking.totalPrice} AUD
                           </span>
                         </div>
                       </div>

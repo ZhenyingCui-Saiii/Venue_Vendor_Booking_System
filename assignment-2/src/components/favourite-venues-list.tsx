@@ -103,9 +103,9 @@ export default function FavouriteVenuesList({
                 >
                   {/** Header venue image with toggle icon/button */}
                   <div className="relative">
-                    {favVen.img ? (
+                    {favVen.imgUrl ? (
                       <img
-                        src={favVen.img}
+                        src={favVen.imgUrl}
                         alt={favVen.name}
                         className="w-full object-cover mt-0"
                         style={{ height: "180px" }}
@@ -208,7 +208,7 @@ export default function FavouriteVenuesList({
                           <line x1="12" y1="1" x2="12" y2="23" />
                           <path d="M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6" />
                         </svg>
-                        <span>${favVen.price} AUD per day</span>
+                        <span>${favVen.pricePerDay} AUD per day</span>
                       </div>
                       <div className="flex items-start gap-1.5 text-xs text-gray-500">
                         <svg
@@ -224,7 +224,7 @@ export default function FavouriteVenuesList({
                           <line x1="16" y1="17" x2="8" y2="17" />
                         </svg>
                         <span className="line-clamp-2 leading-relaxed">
-                          {favVen.desc}
+                          {favVen.description}
                         </span>
                       </div>
                     </div>
