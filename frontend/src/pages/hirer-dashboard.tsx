@@ -224,7 +224,6 @@ export default function HirerDashboard() {
   };
 
   // Creates a booking with given user input and stores it in local storage
-  // TODO: Add vendorId to createBooking! Venue possession can change but data should not be lost!
   const createBooking = (
     venueId: number,
     eventName: string,
@@ -233,12 +232,18 @@ export default function HirerDashboard() {
     endDate: string,
     totalPrice: number,
   ) => {
+    const vendorId = storedVenues.find((v) => v.id === venueId)?.vendorId;
+    if (vendorId === undefined || vendorId === null) {
+      console.error("No venue found with given venue id or venue has no vendor id.");
+      return;
+    }
+
     // New booking
     const newBooking: Booking = {
       id: Date.now(),
       hirerId: currentUser.id,
       venueId: venueId,
-      vendorId: 1,
+      vendorId: vendorId,
       eventName: eventName,
       numGuests: numGuests,
       startAt: startDate,
@@ -566,7 +571,8 @@ function ProfileSection({
   onUploadComplianceDoc,
 }: ProfileSectionProps) {
   // User profile states
-  const [name, setName] = useState("");
+  const [firstName, setFirstName] = useState("");
+  const [lastName, setLastName] = useState("");
   const [phone, setPhone] = useState("");
   const [bio, setBio] = useState("");
   const [email, setEmail] = useState("");
@@ -585,11 +591,12 @@ function ProfileSection({
       (u: { email: string }) => u.email === current.email,
     );
     if (user) {
-      setName(user.name);
+      setFirstName(user.firstName);
+      setLastName(user.lastName);
       setPhone(user.phone || "");
       setBio(user.bio || "");
       setEmail(user.email);
-      setAvatar(user.avatar || null);
+      setAvatar(user.avatarUrl || null);
     }
   }, []);
 
@@ -609,7 +616,7 @@ function ProfileSection({
     setSuccess("");
 
     // Check if name is empty
-    if (!name.trim()) {
+    if (!firstName.trim()) {
       setError("Name cannot be empty.");
       return;
     }
@@ -626,7 +633,7 @@ function ProfileSection({
     // Can be replaced with custom hook/read/write helper functions in the future
     const users = JSON.parse(localStorage.getItem(storageKeys.users) || "[]");
     const updated = users.map((u: { email: string }) =>
-      u.email === email ? { ...u, name: name.trim(), phone, bio, avatar } : u,
+      u.email === email ? { ...u, name: firstName.trim(), phone, bio, avatar } : u,
     );
     localStorage.setItem(storageKeys.users, JSON.stringify(updated));
 
@@ -635,12 +642,12 @@ function ProfileSection({
     );
     localStorage.setItem(
       storageKeys.currentUser,
-      JSON.stringify({ ...current, name: name.trim(), avatar }),
+      JSON.stringify({ ...current, name: firstName.trim(), avatar }),
     );
 
     // Set success message
     setSuccess("Profile updated successfully.");
-    onSave(name.trim());
+    onSave(firstName.trim());
   };
 
   // Mask email so that it is only partially shown
@@ -649,7 +656,7 @@ function ProfileSection({
     : "";
 
   // First letter of first name for avatar
-  const initials = name
+  const initials = firstName
     .trim()
     .split(" ")
     .map((w) => w[0])
@@ -718,8 +725,8 @@ function ProfileSection({
             <label className="block text-xs text-gray-500 mb-1">Name</label>
             <input
               type="text"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
+              value={firstName}
+              onChange={(e) => setFirstName(e.target.value)}
               className="w-full border border-gray-200 rounded-lg px-4 py-2.5 text-sm text-gray-800 focus:outline-none focus:border-blue-500"
             />
           </div>
