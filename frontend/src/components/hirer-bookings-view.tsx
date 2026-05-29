@@ -66,7 +66,7 @@ export default function HirerBookingsView({
                 // Check if booking is already cancelled
                 const isCancelled =
                   booking.status === "cancelled" ||
-                  booking.status === "cancelledLate";
+                  booking.status === "cancelled_late";
 
                 // State for display of cancel button
                 const canCancel =

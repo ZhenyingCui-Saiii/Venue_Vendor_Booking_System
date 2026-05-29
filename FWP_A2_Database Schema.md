@@ -29,7 +29,7 @@
 | latitude | DECIMAL(9,6) | NULL |
 | longitude | DECIMAL(9,6) | NULL |
 | capacity | INT | NOT NULL, CHECK capacity \> 0 |
-| price\_per\_day | DECIMAL(10,2) | NOT NULL, CHECK price\_per\_day \>= 0 |
+| price\_per\_hour | DECIMAL(10,2) | NOT NULL, CHECK price\_per\_hour \>= 0 |
 | image\_url | NVARCHAR(500) | NULL |
 | is\_featured | BIT | NOT NULL, DEFAULT 0 |
 | is\_active | BIT | NOT NULL, DEFAULT 1 |
@@ -43,6 +43,7 @@
 | booking\_id | INT IDENTITY(1,1) | PK |
 | hirer\_id | INT | FK → User.user\_id, NOT NULL  |
 | venue\_id | INT | FK → Venue.venue\_id, NOT NULL |
+| vendor\_id | INT | FK → User.user\_id, NOT NULL |
 | event\_name | NVARCHAR(200) | NOT NULL |
 | num\_guests | INT | NOT NULL, CHECK num\_guests \> 0 |
 | start\_at | DATETIME2 | NOT NULL |
@@ -97,6 +98,7 @@ UNIQUE (hirer\_id, rank\_order)
 | size\_bytes | INT | NOT NULL, CHECK size\_bytes \> 0 |
 | file\_data | VARBINARY(MAX) | NOT NULL |
 | score | INT | NOT NULL, CHECK score BETWEEN 0 AND 100 |
+| required | BIT | NOT NULL, DEFAULT 0 |
 | verified | BIT | NOT NULL, DEFAULT 0 |
 | uploaded\_at | DATETIME2 | NOT NULL, DEFAULT SYSDATETIME() |
 

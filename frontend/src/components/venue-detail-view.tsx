@@ -148,7 +148,7 @@ export default function VenueDetailView({
                 <line x1="12" y1="1" x2="12" y2="23" />
                 <path d="M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6" />
               </svg>
-              <span>${venue.pricePerDay} AUD per day</span>
+              <span>${venue.pricePerHour} AUD per hour</span>
             </div>
             {/** Description */}
             <div className="flex items-start gap-2 text-sm text-gray-600">

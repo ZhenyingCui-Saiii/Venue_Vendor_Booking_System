@@ -19,9 +19,11 @@ export const complianceDocTemplates = [
 export function createInitialComplianceDocs(hirerId: number): ComplianceDoc[] {
   return complianceDocTemplates.map((template, index) => ({
     id: index + 1,
-    hirer: hirerId.toString(),
-    type: template.type,
-    docName: template.docName,
+    hirerId: hirerId,
+    documentType: template.type,
+    fileName: template.docName,
+    mimeType: "",
+    sizeBytes: 0,
     required: template.required,
     uploadedAt: "",
     verified: false,

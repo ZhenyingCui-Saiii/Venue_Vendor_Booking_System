@@ -31,7 +31,7 @@ export function calculatePrice(
 
   const diffHours = Math.ceil(diffMs / (1000 * 60 * 60));
 
-  return diffHours * venue.pricePerDay;
+  return diffHours * venue.pricePerHour;
 }
 
 // Formats date to well-formed local date time string
@@ -141,7 +141,7 @@ export function getBookingStatusHeader(status: BookingStatus) {
           </p>
         </h2>
       );
-    case "cancelledLate":
+    case "cancelled_late":
       return (
         <h2>
           <p className="icon-text booking-header cancelled-text">

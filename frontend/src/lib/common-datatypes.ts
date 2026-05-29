@@ -27,7 +27,7 @@ export type Venue = {
   latitude?: number;
   longitude?: number;
   capacity: number;
-  pricePerDay: number;
+  pricePerHour: number;
   imgUrl?: string;
   isFeatured: boolean;
   isActive: boolean;
@@ -50,13 +50,14 @@ export type BookingStatus =
   | "confirmed"
   | "declined"
   | "cancelled"
-  | "cancelledLate";
+  | "cancelled_late";
 
 // Data type for bookings
 export type Booking = {
   id: number;
   hirerId: number;
   venueId: number;
+  vendorId: number;       // Venue possession can change but data should not be lost
   eventName: string;
   numGuests: number;
   startAt: string;
@@ -136,6 +137,7 @@ export interface ComplianceDoc {
   sizeBytes: number;
   fileData?: string;
   score: number;
+  required: boolean;
   verified: boolean;
   uploadedAt: string;
 }

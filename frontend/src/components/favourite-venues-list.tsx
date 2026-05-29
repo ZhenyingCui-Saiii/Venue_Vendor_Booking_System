@@ -208,7 +208,7 @@ export default function FavouriteVenuesList({
                           <line x1="12" y1="1" x2="12" y2="23" />
                           <path d="M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6" />
                         </svg>
-                        <span>${favVen.pricePerDay} AUD per day</span>
+                        <span>${favVen.pricePerHour} AUD per hour</span>
                       </div>
                       <div className="flex items-start gap-1.5 text-xs text-gray-500">
                         <svg

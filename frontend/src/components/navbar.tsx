@@ -7,13 +7,7 @@ import { storageKeys } from "@/lib/storage";
 const navLink =
   "text-sm font-bold text-gray-700 px-3 py-1.5 rounded transition-all hover:bg-blue-700 hover:text-white";
 
-// Interface for current user
-interface CurrentUser {
-  name: string;
-  role: "hirer" | "vendor";
-  phone?: string;
-  avatar?: string;
-}
+// TODO: add current user as context? Load current user from backend
 
 // Navigation bar component
 export default function Navbar() {

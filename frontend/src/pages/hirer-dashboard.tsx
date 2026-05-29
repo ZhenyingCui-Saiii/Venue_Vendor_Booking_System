@@ -224,24 +224,26 @@ export default function HirerDashboard() {
   };
 
   // Creates a booking with given user input and stores it in local storage
+  // TODO: Add vendorId to createBooking! Venue possession can change but data should not be lost!
   const createBooking = (
     venueId: number,
     eventName: string,
     numGuests: number,
     startDate: string,
     endDate: string,
-    price: number,
+    totalPrice: number,
   ) => {
     // New booking
     const newBooking: Booking = {
       id: Date.now(),
       hirerId: currentUser.id,
       venueId: venueId,
+      vendorId: 1,
       eventName: eventName,
       numGuests: numGuests,
       startAt: startDate,
       endAt: endDate,
-      totalPrice: 1200,
+      totalPrice: totalPrice,
       status: "pending",
       createdAt: Date.now().toString(),
       updatedAt: Date.now().toString()
@@ -301,7 +303,7 @@ export default function HirerDashboard() {
         cancelledAt: currentDate.toISOString(),
         status:
           diffDays < LATE_BOOKING_CANCELLATION
-            ? "cancelledLate"
+            ? "cancelled_late"
             : "cancelled",
       };
 
