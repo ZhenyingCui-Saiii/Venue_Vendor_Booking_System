@@ -75,7 +75,7 @@ export default function HirerDashboard() {
   // Success message state for booking application submissions
   const [successMessage, setSuccessMessage] = useState("");
 
-  // Loading state while fetching venues from API
+  // Venues loading state
   const [venuesFetchLoading, setVenuesFetchLoading] = useState(false);
 
   // Load current user from localStorage
@@ -94,7 +94,7 @@ export default function HirerDashboard() {
     isLoaded: venuesLoaded,
   } = useLocalStorageState<Venue[]>(storageKeys.venues, []);
 
-  // Load venues from backend first, fall back to local if unavailable
+  // Get venues
   useEffect(() => {
     if (!venuesLoaded) return;
 
@@ -110,7 +110,6 @@ export default function HirerDashboard() {
             ? data.venues
             : [];
 
-          // Keep old venue shape for UI
           const mapped: Venue[] = raw.map((v) => ({
             id: Number(v.id ?? v.venue_id ?? 0),
             vendorId: Number(v.vendorId ?? v.vendor_id ?? 0),
@@ -133,7 +132,7 @@ export default function HirerDashboard() {
             isActive: Boolean(v.isActive ?? v.is_active ?? true),
             createdAt: String(v.createdAt ?? v.created_at ?? new Date().toISOString()),
             updatedAt: String(v.updatedAt ?? v.updated_at ?? new Date().toISOString()),
-            // Pick up keywords or tags from backend if available
+            // Map keywords
             keywords: Array.isArray(v.keywords)
               ? (v.keywords as unknown[]).map(String)
               : typeof v.keywords === "string"
@@ -147,9 +146,9 @@ export default function HirerDashboard() {
 
           setStoredVenues(mapped);
         }
-        // Use local venues if backend is not ready
+        // Local fallback
       } catch {
-        // Use local venues if backend is not ready
+        // Local fallback
       } finally {
         setVenuesFetchLoading(false);
       }
@@ -168,6 +167,40 @@ export default function HirerDashboard() {
     [],
   );
 
+  // Load favourites
+  useEffect(() => {
+    if (!favouritesLoaded) return;
+
+    async function fetchFavourites() {
+      const token = localStorage.getItem("vv_token");
+      try {
+        const res = await fetch("/api/favourites", {
+          headers: token ? { Authorization: `Bearer ${token}` } : {},
+        });
+        if (res.ok) {
+          const data = await res.json();
+          const raw: Record<string, unknown>[] = Array.isArray(data)
+            ? data
+            : Array.isArray(data.favourites)
+            ? data.favourites
+            : [];
+
+          // Get venue ids
+          const ids = raw
+            .map((f) => Number(f.venueId ?? f.venue_id ?? 0))
+            .filter(Boolean);
+
+          setFavouriteVenueIds(ids);
+        }
+        // Local fallback
+      } catch {
+        // Local fallback
+      }
+    }
+
+    fetchFavourites();
+  }, [favouritesLoaded]);
+
   // Use custom hook for reading/writing bookings from/to local storage
   const {
     value: storedBookings,
@@ -178,10 +211,10 @@ export default function HirerDashboard() {
     [],
   );
 
-  // Loading state while fetching bookings from API
+  // Bookings loading state
   const [bookingsFetchLoading, setBookingsFetchLoading] = useState(false);
 
-  // Load my bookings from backend
+  // Get my bookings
   useEffect(() => {
     if (!bookingsLoaded) return;
 
@@ -200,7 +233,6 @@ export default function HirerDashboard() {
             ? data.bookings
             : [];
 
-          // Keep old booking shape for UI
           const mapped: Booking[] = raw.map((b) => ({
             id: Number(b.id ?? b.booking_id ?? 0),
             hirerId: Number(b.hirerId ?? b.hirer_id ?? 0),
@@ -233,9 +265,9 @@ export default function HirerDashboard() {
 
           setStoredBookings(mapped);
         }
-        // Use local bookings if backend is not ready
+        // Local fallback
       } catch {
-        // Use local bookings if backend is not ready
+        // Local fallback
       } finally {
         setBookingsFetchLoading(false);
       }
@@ -265,6 +297,55 @@ export default function HirerDashboard() {
       setComplianceDocs(createInitialComplianceDocs(currentUser.id));
     }
   }, [currentUser, complianceDocsLoaded, complianceDocs, setComplianceDocs]);
+
+  // Load docs
+  useEffect(() => {
+    if (!complianceDocsLoaded) return;
+
+    async function fetchDocs() {
+      const token = localStorage.getItem("vv_token");
+      try {
+        const res = await fetch("/api/compliance-docs", {
+          headers: token ? { Authorization: `Bearer ${token}` } : {},
+        });
+        if (res.ok) {
+          const data = await res.json();
+          const raw: Record<string, unknown>[] = Array.isArray(data)
+            ? data
+            : Array.isArray(data.documents)
+            ? data.documents
+            : [];
+
+          // Skip if empty
+          if (raw.length > 0) {
+            const mapped: ComplianceDoc[] = raw.map((d) => ({
+              id: Number(d.id ?? d.document_id ?? 0),
+              hirerId: Number(d.hirerId ?? d.hirer_id ?? 0),
+              documentType: String(d.documentType ?? d.document_type ?? ""),
+              fileName: String(d.fileName ?? d.file_name ?? ""),
+              mimeType: String(d.mimeType ?? d.mime_type ?? ""),
+              sizeBytes: Number(d.sizeBytes ?? d.size_bytes ?? 0),
+              fileData: d.fileData != null
+                ? String(d.fileData)
+                : d.file_data != null
+                ? String(d.file_data)
+                : undefined,
+              score: Number(d.score ?? 0),
+              required: Boolean(d.required ?? false),
+              verified: Boolean(d.verified ?? false),
+              uploadedAt: String(d.uploadedAt ?? d.uploaded_at ?? ""),
+            }));
+            setComplianceDocs(mapped);
+          }
+          // Local fallback
+        }
+      } catch {
+        // Save document locally if backend is not ready
+      }
+    }
+
+    fetchDocs();
+  }, [complianceDocsLoaded]);
 
   // Calculates and updates reputation score of user
   const computeAndSetReputationScore = (documents: ComplianceDoc[]) => {
@@ -343,12 +424,40 @@ export default function HirerDashboard() {
   }
 
   // Toggles venue from hirer's favourites given its id
-  const toggleFavouriteVenue = (venueId: number) => {
+  const toggleFavouriteVenue = async (venueId: number) => {
+    const isRemoving = favouriteVenueIds.includes(venueId);
+
+    // Update now
     setFavouriteVenueIds((prev: number[]) =>
-      prev.includes(venueId)
+      isRemoving
         ? prev.filter((id) => id !== venueId)
         : [...prev, venueId],
     );
+
+    const token = localStorage.getItem("vv_token");
+
+    try {
+      if (isRemoving) {
+        // Remove favourite
+        await fetch(`/api/favourites/${venueId}`, {
+          method: "DELETE",
+          headers: token ? { Authorization: `Bearer ${token}` } : {},
+        });
+      } else {
+        // Add favourite
+        await fetch("/api/favourites", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          },
+          body: JSON.stringify({ venueId }),
+        });
+      }
+      // Local fallback
+    } catch {
+      // Local fallback
+    }
   };
 
   // Reorders favourites
@@ -356,7 +465,7 @@ export default function HirerDashboard() {
     setFavouriteVenueIds(reordered.map((venue: Venue) => venue.id));
   };
 
-  // Send booking to backend first
+  // Send booking
   const createBooking = async (
     venueId: number,
     eventName: string,
@@ -371,12 +480,12 @@ export default function HirerDashboard() {
       return;
     }
 
-    // Basic guards — form already validates these but just in case
+    // Check input
     if (!eventName.trim()) return;
     if (numGuests <= 0) return;
     if (new Date(startDate) >= new Date(endDate)) return;
 
-    // Local booking as fallback
+    // Local fallback
     const localBooking: Booking = {
       id: Date.now(),
       hirerId: currentUser.id,
@@ -411,14 +520,13 @@ export default function HirerDashboard() {
           startDate,
           endDate,
           totalPrice,
-          // Keep pending status for vendor review
           status: "pending",
         }),
       });
 
       if (res.ok) {
         const data = await res.json();
-        // Use backend booking if it has an id
+        // Use backend id
         if (data && data.id) {
           bookingToSave = {
             ...localBooking,
@@ -429,9 +537,9 @@ export default function HirerDashboard() {
           };
         }
       }
-      // Save locally if backend is not ready
+      // Local fallback
     } catch {
-      // Save locally if backend is not ready
+      // Local fallback
     }
 
     // Update state (and local storage)
@@ -510,7 +618,7 @@ export default function HirerDashboard() {
     router.push("/sign-in");
   };
 
-  // Handles upload of compliance doc given the doc id (defined in templates) and a file
+  // Upload doc
   const handleComplianceDocUpload = async (docId: number, file: File) => {
     // Don't allow wrong file types
     if (!SUPPORTED_FILE_TYPES.includes(file.type)) {
@@ -521,14 +629,14 @@ export default function HirerDashboard() {
       return;
     }
 
-    // Dont't allow too big files
+    // Don't allow too big files
     if (file.size > MAX_UPLOAD_FILE_SIZE) {
       setSuccessMessage("");
       alert("File size must not exceed 2 MB.");
       return;
     }
 
-    // Calculate score of doc
+    // Calculate score
     let score = 100;
     if (file.size <= 1024) {
       score -= 90;
@@ -536,27 +644,65 @@ export default function HirerDashboard() {
 
     // Image check not implemented yet for calculation
 
-    // Upload date to be added to doc in storage
-    const uploadDate = new Date().toISOString();
+    const uploadedAt = new Date().toISOString();
+    const docType = complianceDocs.find((d) => d.id === docId)?.documentType ?? "";
+    const token = localStorage.getItem("vv_token");
 
-    // Encode as base64
+    try {
+      // Upload file
+      const formData = new FormData();
+      formData.append("file", file);
+      formData.append("documentType", docType);
+      if (currentUser?.id) formData.append("hirerId", String(currentUser.id));
+
+      const res = await fetch("/api/compliance-docs", {
+        method: "POST",
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+        body: formData,
+      });
+
+      if (res.ok) {
+        const data = await res.json();
+        // Use backend result
+        if (data && (data.id || data.document_id)) {
+          setComplianceDocs((prev) =>
+            prev.map((doc) =>
+              doc.id === docId
+                ? {
+                    ...doc,
+                    id: Number(data.id ?? data.document_id ?? doc.id),
+                    uploadedAt: String(data.uploadedAt ?? data.uploaded_at ?? uploadedAt),
+                    fileName: String(data.fileName ?? data.file_name ?? file.name),
+                    mimeType: String(data.mimeType ?? data.mime_type ?? file.type),
+                    sizeBytes: Number(data.sizeBytes ?? data.size_bytes ?? file.size),
+                    verified: Boolean(data.verified ?? false),
+                    score: Number(data.score ?? score),
+                  }
+                : doc,
+            ),
+          );
+          return;
+        }
+      }
+      // Save document locally if backend is not ready
+    } catch {
+      // Save document locally if backend is not ready
+    }
+
+    // Save locally
     const fileAsBase64 = await fileToBase64(file);
-
-    // Update compliance docs of user (replace given doc)
     setComplianceDocs((prev) =>
       prev.map((doc) =>
         doc.id === docId
           ? {
               ...doc,
-              uploadDate,
+              uploadedAt,
               fileName: file.name,
               mimeType: file.type,
               sizeBytes: file.size,
-              storage: "localStorage",
-              fileAsBase64,
-              indexedDbKey: undefined,
+              fileData: fileAsBase64,
               verified: false,
-              score: score,
+              score,
             }
           : doc,
       ),
@@ -772,7 +918,7 @@ function ProfileSection({
   const [success, setSuccess] = useState("");
   const [error, setError] = useState("");
 
-  // Load profile data — try API first, fall back to localStorage
+  // Load profile
   useEffect(() => {
     async function loadProfile() {
       const token = localStorage.getItem("vv_token");
@@ -794,11 +940,11 @@ function ProfileSection({
             return;
           }
         } catch {
-          // API not available, fall back to localStorage below
+          // Local fallback
         }
       }
 
-      // Fallback: load from localStorage
+      // Load locally
       const stored = localStorage.getItem(storageKeys.currentUser);
       if (!stored) return;
       const current = JSON.parse(stored);
@@ -820,7 +966,7 @@ function ProfileSection({
     loadProfile();
   }, []);
 
-  // Preview avatar before upload — backend will save avatar later
+  // Preview avatar
   const handleAvatarChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -829,7 +975,7 @@ function ProfileSection({
     reader.readAsDataURL(file);
   };
 
-  // Save profile — try API first, fall back to localStorage
+  // Save profile
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
@@ -840,7 +986,7 @@ function ProfileSection({
       return;
     }
 
-    // Phone is optional — if provided, check for reasonable characters
+    // Check phone
     if (phone && !/^[\d\s+\-().]{7,20}$/.test(phone)) {
       setError("Phone number contains invalid characters.");
       return;
@@ -861,13 +1007,12 @@ function ProfileSection({
             lastName: lastName.trim(),
             phone: phone.trim(),
             bio: bio.trim(),
-            // Backend will save avatar later
           }),
         });
         if (res.ok) {
           setSuccess("Profile updated successfully.");
           onSave(firstName.trim());
-          // Keep localStorage in sync
+          // Sync local
           const current = JSON.parse(localStorage.getItem(storageKeys.currentUser) || "{}");
           localStorage.setItem(storageKeys.currentUser, JSON.stringify({ ...current, firstName: firstName.trim(), lastName: lastName.trim() }));
           return;
@@ -877,7 +1022,7 @@ function ProfileSection({
       }
     }
 
-    // Fallback: save to localStorage
+    // Save locally
     const users = JSON.parse(localStorage.getItem(storageKeys.users) || "[]");
     const updated = users.map((u: { email: string }) =>
       u.email === email ? { ...u, firstName: firstName.trim(), lastName: lastName.trim(), phone, bio, avatarUrl: avatar } : u,

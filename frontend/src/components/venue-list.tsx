@@ -7,7 +7,7 @@ import { Venue } from "@/lib/common-datatypes";
 import { geocodeAddress, getDistanceInKm } from "@/lib/location-filter-helpers";
 import { Coordinates } from '../lib/common-datatypes';
 
-// Event types hirers can select for suitability check
+// Event type options
 const EVENT_KEYWORDS = [
   "wedding",
   "birthday",
@@ -21,7 +21,7 @@ const EVENT_KEYWORDS = [
 
 type Suitability = "recommended" | "possible" | "weak";
 
-// Check venue keywords — use description if keywords are missing
+// Check suitability
 function getSuitability(venue: Venue, keyword: string): Suitability {
   const kw = keyword.toLowerCase();
 
@@ -30,7 +30,7 @@ function getSuitability(venue: Venue, keyword: string): Suitability {
     if (venue.keywords.some((k) => k.toLowerCase().includes(kw) || kw.includes(k.toLowerCase()))) return "possible";
   }
 
-  // Use description if keywords are missing
+  // Check name and description
   const combined = `${venue.name} ${venue.description}`.toLowerCase();
   if (combined.includes(kw)) return "possible";
 
@@ -78,7 +78,7 @@ export default function VenueList({
   // Location filter switch
   const [useLocationFilter, setUseLocationFilter] = useState(false);
 
-  // Selected event keyword for suitability filter
+  // Selected keyword
   const [selectedKeyword, setSelectedKeyword] = useState("");
 
   // Location-based filtered venues
@@ -350,7 +350,7 @@ export default function VenueList({
                         {item.name}
                       </h2>
 
-                      {/** Show simple match result when a keyword is selected */}
+                      {/** Suitability badge */}
                       {selectedKeyword && (() => {
                         const s = getSuitability(item, selectedKeyword);
                         if (s === "recommended") return (

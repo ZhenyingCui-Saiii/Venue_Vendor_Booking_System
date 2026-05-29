@@ -33,7 +33,7 @@ export type Venue = {
   isActive: boolean;
   createdAt: string;
   updatedAt: string;
-  keywords?: string[];
+  keywords?: string[]; // suitability tags
 };
 
 // Data type for coordinates used in location filter

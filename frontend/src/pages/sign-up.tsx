@@ -12,7 +12,7 @@ function isValidEmail(email: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 }
 
-// Check: 6+ chars, uppercase, lowercase, special char
+// Check password strength
 function isStrongPassword(pw: string): boolean {
   return /^(?=.*[A-Z])(?=.*[a-z])(?=.*[!@#$%^&*]).{6,}$/.test(pw);
 }
@@ -41,7 +41,7 @@ export default function SignUp() {
     return () => clearInterval(timer);
   }, []);
 
-  // Check password before register
+  // Validate form
   function validate(): string | null {
     if (!firstName.trim()) return "First name is required.";
     if (!lastName.trim()) return "Last name is required.";
@@ -66,7 +66,7 @@ export default function SignUp() {
     setLoading(true);
 
     try {
-      // Call register API
+      // Register user
       const res = await fetch("/api/auth/register", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -85,7 +85,7 @@ export default function SignUp() {
         return;
       }
 
-      // Registration worked — send user to sign in
+      // Go to sign in
       setSuccess("Account created! Redirecting to sign in...");
       setTimeout(() => router.push("/sign-in"), 1500);
     } catch {

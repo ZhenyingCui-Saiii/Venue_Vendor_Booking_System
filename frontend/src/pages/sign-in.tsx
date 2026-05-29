@@ -9,7 +9,7 @@ const slides = [
   "/images/evangeline-shaw-nwLTVwb7DbU-unsplash.jpg",
 ];
 
-// Check: 6+ chars, uppercase, lowercase, special char
+// Check password strength
 function isStrongPassword(pw: string): boolean {
   return /^(?=.*[A-Z])(?=.*[a-z])(?=.*[!@#$%^&*]).{6,}$/.test(pw);
 }
@@ -77,7 +77,7 @@ export default function SignIn() {
     setLoading(true);
 
     try {
-      // Call login API
+      // Sign in
       const res = await fetch("/api/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -92,7 +92,7 @@ export default function SignIn() {
 
       const data = await res.json();
 
-      // Save login result for now — backend will return real user data later
+      // Save user
       if (data.token) {
         localStorage.setItem("vv_token", data.token);
       }
@@ -100,7 +100,7 @@ export default function SignIn() {
         localStorage.setItem(storageKeys.currentUser, JSON.stringify(data.user));
       }
 
-      // Redirect based on role — vendor/admin kept simple for now
+      // Redirect by role
       const role = data.user?.role;
       if (role === "hirer") {
         router.push("/hirer-dashboard");
