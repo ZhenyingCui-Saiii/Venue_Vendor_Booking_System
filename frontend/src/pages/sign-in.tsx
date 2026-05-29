@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/router";
+import { storageKeys } from "@/lib/storage";
 
 const slides = [
   "/images/ibrahim-boran-m8YjB0noWiY-unsplash.jpg",
@@ -8,8 +9,9 @@ const slides = [
   "/images/evangeline-shaw-nwLTVwb7DbU-unsplash.jpg",
 ];
 
+// Check: 6+ chars, uppercase, lowercase, special char
 function isStrongPassword(pw: string): boolean {
-  return /^(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%^&*]).{8,}$/.test(pw);
+  return /^(?=.*[A-Z])(?=.*[a-z])(?=.*[!@#$%^&*]).{6,}$/.test(pw);
 }
 
 function isValidEmail(email: string): boolean {
@@ -37,6 +39,7 @@ export default function SignIn() {
   const [slideExpanded, setSlideExpanded] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+  const [loading, setLoading] = useState(false);
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -61,7 +64,7 @@ export default function SignIn() {
     }
     if (!isStrongPassword(password)) {
       setError(
-        "Password must be at least 8 characters, include an uppercase letter, a number, and a special character.",
+        "Password must be at least 6 characters with an uppercase letter, lowercase letter, and special character (!@#$%^&*).",
       );
       return;
     }
@@ -71,8 +74,46 @@ export default function SignIn() {
       return;
     }
 
-    // Save current user to localStorage for dashboard use
-    // TODO: Instead set currentUser as context? Don't use localStorage anymore
+    setLoading(true);
+
+    try {
+      // Call login API
+      const res = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password }),
+      });
+
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        setError(data.message || "Login failed. Please check your credentials.");
+        return;
+      }
+
+      const data = await res.json();
+
+      // Save login result for now — backend will return real user data later
+      if (data.token) {
+        localStorage.setItem("vv_token", data.token);
+      }
+      if (data.user) {
+        localStorage.setItem(storageKeys.currentUser, JSON.stringify(data.user));
+      }
+
+      // Redirect based on role — vendor/admin kept simple for now
+      const role = data.user?.role;
+      if (role === "hirer") {
+        router.push("/hirer-dashboard");
+      } else if (role === "vendor") {
+        router.push("/vendor-dashboard");
+      } else {
+        router.push("/");
+      }
+    } catch {
+      setError("Could not connect to server. Please try again later.");
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -169,9 +210,10 @@ export default function SignIn() {
 
             <button
               type="submit"
-              className="w-full bg-blue-600 text-white text-sm font-semibold py-2 rounded-lg"
+              disabled={loading}
+              className="w-full bg-blue-600 text-white text-sm font-semibold py-2 rounded-lg disabled:opacity-60 disabled:cursor-not-allowed"
             >
-              Sign In
+              {loading ? "Signing in..." : "Sign In"}
             </button>
 
             <div className="flex items-center gap-2 my-1">
