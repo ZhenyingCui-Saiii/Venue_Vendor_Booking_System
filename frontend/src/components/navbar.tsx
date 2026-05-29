@@ -2,6 +2,7 @@ import Link from "next/link";
 import { useRouter } from "next/router";
 import { useEffect, useRef, useState, useCallback } from "react";
 import { storageKeys } from "@/lib/storage";
+import { User } from "@/lib/common-datatypes";
 
 // Variable used for style of navigation link
 const navLink =
@@ -14,7 +15,7 @@ export default function Navbar() {
   // State for router
   const router = useRouter();
   // State for current user
-  const [user, setUser] = useState<CurrentUser | null>(null);
+  const [user, setUser] = useState<User | null>(null);
   // State to check if bar is opened
   const [open, setOpen] = useState(false);
   // State for popup menu when hovering over avatar
@@ -76,7 +77,7 @@ export default function Navbar() {
   };
 
   // State for first letter of user's name to display in avatar
-  const initial = user?.name?.charAt(0).toUpperCase() ?? "?";
+  const initial = user?.firstName?.charAt(0).toUpperCase() ?? "?";
 
   // State for popup menu navigation links based on user role
   const menuItems =
@@ -120,9 +121,9 @@ export default function Navbar() {
               onMouseLeave={handleMouseLeave}
             >
               <button className="flex items-center gap-2 px-2 py-1.5 rounded-lg hover:bg-gray-100 transition-colors">
-                {user.avatar ? (
+                {user.avatarUrl ? (
                   <img
-                    src={user.avatar}
+                    src={user.avatarUrl}
                     alt="avatar"
                     className="w-7 h-7 rounded-full object-cover flex-shrink-0 border border-gray-200"
                   />
@@ -132,7 +133,7 @@ export default function Navbar() {
                   </span>
                 )}
                 <span className="text-sm font-semibold text-gray-700 max-w-[120px] truncate">
-                  {user.name}
+                  {user.firstName}
                 </span>
                 <svg
                   className={`w-3.5 h-3.5 text-gray-400 transition-transform ${open ? "rotate-180" : ""}`}
@@ -152,9 +153,9 @@ export default function Navbar() {
                 <div className="absolute right-0 top-full w-52 pt-2 z-50">
                   <div className="bg-white border border-gray-100 rounded-xl shadow-lg py-1">
                     <div className="px-4 py-2.5 border-b border-gray-100 flex items-center gap-2.5">
-                      {user.avatar ? (
+                      {user.avatarUrl ? (
                         <img
-                          src={user.avatar}
+                          src={user.avatarUrl}
                           alt="avatar"
                           className="w-8 h-8 rounded-full object-cover flex-shrink-0 border border-gray-100"
                         />
@@ -165,7 +166,7 @@ export default function Navbar() {
                       )}
                       <div className="min-w-0">
                         <p className="text-xs font-semibold text-gray-800 truncate">
-                          {user.name}
+                          {user.firstName}
                         </p>
                         <p className="text-[10px] text-gray-400 capitalize">
                           {user.role}
