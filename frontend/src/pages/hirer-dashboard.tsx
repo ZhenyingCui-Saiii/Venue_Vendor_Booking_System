@@ -133,6 +133,16 @@ export default function HirerDashboard() {
             isActive: Boolean(v.isActive ?? v.is_active ?? true),
             createdAt: String(v.createdAt ?? v.created_at ?? new Date().toISOString()),
             updatedAt: String(v.updatedAt ?? v.updated_at ?? new Date().toISOString()),
+            // Pick up keywords or tags from backend if available
+            keywords: Array.isArray(v.keywords)
+              ? (v.keywords as unknown[]).map(String)
+              : typeof v.keywords === "string"
+              ? (v.keywords as string).split(",").map((s) => s.trim()).filter(Boolean)
+              : Array.isArray(v.tags)
+              ? (v.tags as unknown[]).map(String)
+              : typeof v.tags === "string"
+              ? (v.tags as string).split(",").map((s) => s.trim()).filter(Boolean)
+              : undefined,
           }));
 
           setStoredVenues(mapped);
@@ -167,6 +177,72 @@ export default function HirerDashboard() {
     currentUser ? storageKeys.hirerBookings(currentUser.id) : null,
     [],
   );
+
+  // Loading state while fetching bookings from API
+  const [bookingsFetchLoading, setBookingsFetchLoading] = useState(false);
+
+  // Load my bookings from backend
+  useEffect(() => {
+    if (!bookingsLoaded) return;
+
+    async function fetchBookings() {
+      setBookingsFetchLoading(true);
+      const token = localStorage.getItem("vv_token");
+      try {
+        const res = await fetch("/api/bookings/my", {
+          headers: token ? { Authorization: `Bearer ${token}` } : {},
+        });
+        if (res.ok) {
+          const data = await res.json();
+          const raw: Record<string, unknown>[] = Array.isArray(data)
+            ? data
+            : Array.isArray(data.bookings)
+            ? data.bookings
+            : [];
+
+          // Keep old booking shape for UI
+          const mapped: Booking[] = raw.map((b) => ({
+            id: Number(b.id ?? b.booking_id ?? 0),
+            hirerId: Number(b.hirerId ?? b.hirer_id ?? 0),
+            venueId: Number(b.venueId ?? b.venue_id ?? 0),
+            vendorId: Number(b.vendorId ?? b.vendor_id ?? 0),
+            eventName: String(b.eventName ?? b.event_name ?? ""),
+            numGuests: Number(b.numGuests ?? b.num_guests ?? 0),
+            startAt: String(b.startAt ?? b.start_at ?? b.startDate ?? b.start_date ?? ""),
+            endAt: String(b.endAt ?? b.end_at ?? b.endDate ?? b.end_date ?? ""),
+            totalPrice: Number(b.totalPrice ?? b.total_price ?? 0),
+            status: String(b.status ?? "pending") as Booking["status"],
+            hirerNote: b.hirerNote != null
+              ? String(b.hirerNote)
+              : b.hirer_note != null
+              ? String(b.hirer_note)
+              : undefined,
+            statusChangedAt: b.statusChangedAt != null
+              ? String(b.statusChangedAt)
+              : b.status_changed_at != null
+              ? String(b.status_changed_at)
+              : undefined,
+            cancelledAt: b.cancelledAt != null
+              ? String(b.cancelledAt)
+              : b.cancelled_at != null
+              ? String(b.cancelled_at)
+              : undefined,
+            createdAt: String(b.createdAt ?? b.created_at ?? new Date().toISOString()),
+            updatedAt: String(b.updatedAt ?? b.updated_at ?? new Date().toISOString()),
+          }));
+
+          setStoredBookings(mapped);
+        }
+        // Use local bookings if backend is not ready
+      } catch {
+        // Use local bookings if backend is not ready
+      } finally {
+        setBookingsFetchLoading(false);
+      }
+    }
+
+    fetchBookings();
+  }, [bookingsLoaded]);
 
   // Use custom hook for reading/writing compliance docs from/to local storage
   const {
@@ -641,11 +717,16 @@ export default function HirerDashboard() {
 
           {/** Bookings section */}
           {activeSection === "bookings" && (
-            <Bookings
-              bookings={bookings.toReversed()}
-              venues={storedVenues}
-              onCancelBooking={cancelBooking}
-            />
+            <div>
+              {bookingsFetchLoading && (
+                <p className="text-xs text-gray-400 mb-3">Loading bookings...</p>
+              )}
+              <Bookings
+                bookings={bookings.toReversed()}
+                venues={storedVenues}
+                onCancelBooking={cancelBooking}
+              />
+            </div>
           )}
 
           {/** Reputation and history section */}

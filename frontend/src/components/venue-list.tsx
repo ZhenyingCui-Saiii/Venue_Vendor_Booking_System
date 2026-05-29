@@ -7,6 +7,36 @@ import { Venue } from "@/lib/common-datatypes";
 import { geocodeAddress, getDistanceInKm } from "@/lib/location-filter-helpers";
 import { Coordinates } from '../lib/common-datatypes';
 
+// Event types hirers can select for suitability check
+const EVENT_KEYWORDS = [
+  "wedding",
+  "birthday",
+  "dinner",
+  "conference",
+  "music",
+  "sport",
+  "classical music",
+  "rock concert",
+];
+
+type Suitability = "recommended" | "possible" | "weak";
+
+// Check venue keywords — use description if keywords are missing
+function getSuitability(venue: Venue, keyword: string): Suitability {
+  const kw = keyword.toLowerCase();
+
+  if (venue.keywords && venue.keywords.length > 0) {
+    if (venue.keywords.some((k) => k.toLowerCase() === kw)) return "recommended";
+    if (venue.keywords.some((k) => k.toLowerCase().includes(kw) || kw.includes(k.toLowerCase()))) return "possible";
+  }
+
+  // Use description if keywords are missing
+  const combined = `${venue.name} ${venue.description}`.toLowerCase();
+  if (combined.includes(kw)) return "possible";
+
+  return "weak";
+}
+
 // Properties of venue list component
 interface VenueListProps {
   items: Venue[];
@@ -47,6 +77,9 @@ export default function VenueList({
 
   // Location filter switch
   const [useLocationFilter, setUseLocationFilter] = useState(false);
+
+  // Selected event keyword for suitability filter
+  const [selectedKeyword, setSelectedKeyword] = useState("");
 
   // Location-based filtered venues
   const [locationFilteredVenues, setLocationFilteredVenues] =
@@ -220,6 +253,25 @@ export default function VenueList({
               />
             ) : null}
           </div>
+          {/** Keyword selector for event suitability */}
+          <div className="flex flex-wrap items-center gap-2 mt-3 mb-1">
+            <span className="text-xs text-gray-400">Event type:</span>
+            {EVENT_KEYWORDS.map((kw) => (
+              <button
+                key={kw}
+                type="button"
+                onClick={() => setSelectedKeyword(kw === selectedKeyword ? "" : kw)}
+                className={`px-3 py-1 rounded-full text-xs font-medium border transition-colors ${
+                  selectedKeyword === kw
+                    ? "bg-blue-600 text-white border-blue-600"
+                    : "text-gray-500 border-gray-200 hover:border-blue-400 hover:text-blue-600"
+                }`}
+              >
+                {kw}
+              </button>
+            ))}
+          </div>
+
           {/** If no venues found (with given filter(s)), show this text */}
           {visibleVenues.length === 0 ? (
             <p className="italic text-gray-500 text-sm mt-4">
@@ -297,6 +349,26 @@ export default function VenueList({
                       >
                         {item.name}
                       </h2>
+
+                      {/** Show simple match result when a keyword is selected */}
+                      {selectedKeyword && (() => {
+                        const s = getSuitability(item, selectedKeyword);
+                        if (s === "recommended") return (
+                          <span className="inline-block text-[10px] font-semibold text-green-700 bg-green-50 border border-green-200 rounded-full px-2 py-0.5 mb-2">
+                            ★ Recommended
+                          </span>
+                        );
+                        if (s === "possible") return (
+                          <span className="inline-block text-[10px] font-semibold text-amber-600 bg-amber-50 border border-amber-200 rounded-full px-2 py-0.5 mb-2">
+                            ~ Possible match
+                          </span>
+                        );
+                        return (
+                          <span className="inline-block text-[10px] font-semibold text-gray-400 bg-gray-50 border border-gray-200 rounded-full px-2 py-0.5 mb-2">
+                            Not a strong match
+                          </span>
+                        );
+                      })()}
 
                       {/** Address */}
                       <div className="flex items-start gap-1.5 text-xs text-gray-400 mb-3 min-w-0">
