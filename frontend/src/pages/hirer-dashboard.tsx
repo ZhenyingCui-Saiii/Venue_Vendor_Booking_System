@@ -407,20 +407,32 @@ export default function HirerDashboard() {
     return safeBookings.filter((booking) => booking.hirerId === currentUser.id);
   }, [storedBookings, venuesById]);
 
-  // Show loading screen while user is not loaded
   if (!currentUserLoaded) {
-    return <div>Loading...</div>;
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gray-50">
+        <div className="flex flex-col items-center gap-3">
+          <div className="w-8 h-8 border-4 border-blue-600 border-t-transparent rounded-full animate-spin" />
+          <p className="text-sm text-gray-400">Loading...</p>
+        </div>
+      </div>
+    );
   }
 
-  // If user is not logged in, route to sign-in
   if (!currentUser) {
     router.push("/sign-in");
     return null;
   }
 
-  // If venues, favourites or bookings not yet loaded, show loading screen
+  // Fix mobile layout — wait for all storage hooks
   if (!venuesLoaded || !favouritesLoaded || !bookingsLoaded) {
-    return <div>Loading...</div>;
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gray-50">
+        <div className="flex flex-col items-center gap-3">
+          <div className="w-8 h-8 border-4 border-blue-600 border-t-transparent rounded-full animate-spin" />
+          <p className="text-sm text-gray-400">Loading your dashboard...</p>
+        </div>
+      </div>
+    );
   }
 
   // Toggles venue from hirer's favourites given its id
@@ -562,49 +574,68 @@ export default function HirerDashboard() {
     }, 5000);
   };
 
-  // Cancels booking given its id
-  const cancelBooking = (bookingId: number) => {
-    // Cancel date to be stored in booking in local storage
+  // Cancel booking
+  const cancelBooking = async (bookingId: number) => {
     const currentDate = new Date();
-    // Update bookings
-    setStoredBookings((prev: Booking[]) => {
-      // Find booking by id
-      const bookingToCancel = prev.find((booking) => booking.id === bookingId);
 
-      // If not found in storage anymore, return previous
-      if (!bookingToCancel) {
-        console.error(
-          "Cannot cancel booking that is not in database (id: " +
-            bookingId.toString() +
-            ")",
-        );
-        return prev;
+    // Find booking
+    const safeBookings = Array.isArray(storedBookings) ? storedBookings : [];
+    const bookingToCancel = safeBookings.find((b) => b.id === bookingId);
+
+    if (!bookingToCancel) {
+      console.error("Booking not found (id: " + bookingId + ")");
+      return;
+    }
+
+    // Check late cancellation
+    const startDate = Date.parse(bookingToCancel.startAt);
+    const diffMs = startDate - currentDate.getTime();
+    const diffDays = diffMs / (1000 * 60 * 60 * 24);
+
+    // Late cancellation could be used in the future to
+    // check whether the user still needs to pay
+    const localStatus: Booking["status"] =
+      diffDays < LATE_BOOKING_CANCELLATION ? "cancelled_late" : "cancelled";
+
+    // Local fallback
+    let finalBooking: Booking = {
+      ...bookingToCancel,
+      cancelledAt: currentDate.toISOString(),
+      status: localStatus,
+    };
+
+    const token = localStorage.getItem("vv_token");
+
+    try {
+      // Try backend first
+      const res = await fetch(`/api/bookings/${bookingId}/cancel`, {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+      });
+
+      if (res.ok) {
+        const data = await res.json();
+        // Use backend status
+        if (data && data.status) {
+          finalBooking = {
+            ...finalBooking,
+            status: (data.status as Booking["status"]) ?? localStatus,
+            cancelledAt: data.cancelledAt ?? finalBooking.cancelledAt,
+          };
+        }
       }
+      // Local fallback
+    } catch {
+      // Local fallback
+    }
 
-      // Parse start date of hiring
-      const startDate = Date.parse(bookingToCancel.startAt);
-
-      // Calculate diff between start and cancellation date
-      const diffMs = startDate - currentDate.getTime();
-      const diffDays = diffMs / (1000 * 60 * 60 * 24);
-
-      // Updated booking with possible late cancellation
-      // Late cancellation could be used in the future to
-      // check whether the user still needs to pay
-      const updatedBooking: Booking = {
-        ...bookingToCancel,
-        cancelledAt: currentDate.toISOString(),
-        status:
-          diffDays < LATE_BOOKING_CANCELLATION
-            ? "cancelled_late"
-            : "cancelled",
-      };
-
-      // Replace booking with updated booking in array
-      return prev.map((booking) =>
-        booking.id === bookingId ? updatedBooking : booking,
-      );
-    });
+    // Update booking list
+    setStoredBookings((prev: Booking[]) =>
+      prev.map((b) => (b.id === bookingId ? finalBooking : b)),
+    );
   };
 
   // Updates name of current user when profile is edited
@@ -753,7 +784,7 @@ export default function HirerDashboard() {
       </aside>
 
       {/** Main content displaying active section */}
-      <main className="flex-1 px-10 py-8 overflow-y-auto">
+      <main className="flex-1 px-4 sm:px-6 lg:px-10 py-6 sm:py-8 overflow-y-auto min-w-0">
         {/** Success message in case of booking submission */}
         {successMessage && (
           <div className="mb-4 rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-700">
@@ -777,7 +808,7 @@ export default function HirerDashboard() {
           {/** Overview section */}
           {activeSection === "overview" && (
             /** Saved venues, booking stats */
-            <div className="grid grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               {[
                 { label: "Saved Venues", value: favouriteVenueIds.length },
                 {
@@ -807,11 +838,12 @@ export default function HirerDashboard() {
               ))}
 
               {/** Quick links for navigation */}
-              <div className="col-span-3 bg-white rounded-xl border border-gray-100 p-6">
+              <div className="col-span-1 sm:col-span-3 bg-white rounded-xl border border-gray-100 p-6">
                 <h2 className="text-sm font-semibold text-gray-700 mb-2">
                   Quick Links
                 </h2>
-                <div className="flex gap-3">
+                {/* Improve spacing — wrap on small screens */}
+                <div className="flex flex-wrap gap-2">
                   {navItems.slice(1).map((item) => (
                     <button
                       key={item.key}
@@ -840,7 +872,10 @@ export default function HirerDashboard() {
           {activeSection === "venues" && (
             <div>
               {venuesFetchLoading && (
-                <p className="text-xs text-gray-400 mb-3">Loading latest venues...</p>
+                <div className="flex items-center gap-2 mb-3">
+                  <div className="w-3 h-3 border-2 border-blue-400 border-t-transparent rounded-full animate-spin" />
+                  <p className="text-xs text-gray-400">Loading venues...</p>
+                </div>
               )}
               <VenueListSection
                 venues={storedVenues}
@@ -865,7 +900,10 @@ export default function HirerDashboard() {
           {activeSection === "bookings" && (
             <div>
               {bookingsFetchLoading && (
-                <p className="text-xs text-gray-400 mb-3">Loading bookings...</p>
+                <div className="flex items-center gap-2 mb-3">
+                  <div className="w-3 h-3 border-2 border-blue-400 border-t-transparent rounded-full animate-spin" />
+                  <p className="text-xs text-gray-400">Loading bookings...</p>
+                </div>
               )}
               <Bookings
                 bookings={bookings.toReversed()}

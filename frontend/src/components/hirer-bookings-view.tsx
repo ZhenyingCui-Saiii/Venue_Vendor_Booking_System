@@ -23,13 +23,15 @@ export default function HirerBookingsView({
   // State for booking cancellation confirmation
   const [cancelConfirmId, setCancelConfirmId] = useState<number | null>(null);
 
-  // Display this text if no bookings have been made yet
-  if (bookings === null) {
+  // Show empty state
+  if (bookings === null || bookings.length === 0) {
     return (
-      <p className="text-center italic">
-        No bookings made yet. Start booking by browsing through the available
-        venues.
-      </p>
+      <div className="flex flex-col items-center justify-center py-16 text-center">
+        <p className="text-gray-400 text-sm font-medium">No bookings yet.</p>
+        <p className="text-gray-300 text-xs mt-1">
+          Browse venues and submit a booking request to get started.
+        </p>
+      </div>
     );
   }
 
@@ -136,9 +138,10 @@ export default function HirerBookingsView({
                             <line x1="8" y1="2" x2="8" y2="6" />
                             <line x1="3" y1="10" x2="21" y2="10" />
                           </svg>
-                          <span>
-                            {new Date(booking.startAt).toUTCString()} →{" "}
-                            {new Date(booking.endAt).toUTCString()}
+                          {/* Fix mobile layout — shorter date format */}
+                          <span className="break-words">
+                            {new Date(booking.startAt).toLocaleDateString()} →{" "}
+                            {new Date(booking.endAt).toLocaleDateString()}
                           </span>
                         </div>
 
