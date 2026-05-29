@@ -577,30 +577,60 @@ function ProfileSection({
   const [bio, setBio] = useState("");
   const [email, setEmail] = useState("");
   const [avatar, setAvatar] = useState<string | null>(null);
+  const [joinedDate, setJoinedDate] = useState("");
   // Editing states
   const [success, setSuccess] = useState("");
   const [error, setError] = useState("");
 
-  // Load user data from storage on load
+  // Load profile data — try API first, fall back to localStorage
   useEffect(() => {
-    const stored = localStorage.getItem(storageKeys.currentUser);
-    if (!stored) return;
-    const current = JSON.parse(stored);
-    const users = JSON.parse(localStorage.getItem(storageKeys.users) || "[]");
-    const user = users.find(
-      (u: { email: string }) => u.email === current.email,
-    );
-    if (user) {
-      setFirstName(user.firstName);
-      setLastName(user.lastName);
-      setPhone(user.phone || "");
-      setBio(user.bio || "");
-      setEmail(user.email);
-      setAvatar(user.avatarUrl || null);
+    async function loadProfile() {
+      const token = localStorage.getItem("vv_token");
+
+      if (token) {
+        try {
+          const res = await fetch("/api/users/me", {
+            headers: { Authorization: `Bearer ${token}` },
+          });
+          if (res.ok) {
+            const user = await res.json();
+            setFirstName(user.firstName || "");
+            setLastName(user.lastName || "");
+            setPhone(user.phone || "");
+            setBio(user.bio || "");
+            setEmail(user.email || "");
+            setAvatar(user.avatarUrl || null);
+            setJoinedDate(user.createdAt || "");
+            return;
+          }
+        } catch {
+          // API not available, fall back to localStorage below
+        }
+      }
+
+      // Fallback: load from localStorage
+      const stored = localStorage.getItem(storageKeys.currentUser);
+      if (!stored) return;
+      const current = JSON.parse(stored);
+      const users = JSON.parse(localStorage.getItem(storageKeys.users) || "[]");
+      const user = users.find(
+        (u: { email: string }) => u.email === current.email,
+      );
+      if (user) {
+        setFirstName(user.firstName || "");
+        setLastName(user.lastName || "");
+        setPhone(user.phone || "");
+        setBio(user.bio || "");
+        setEmail(user.email || "");
+        setAvatar(user.avatarUrl || null);
+        setJoinedDate(user.createdAt || current.createdAt || "");
+      }
     }
+
+    loadProfile();
   }, []);
 
-  // Handles change of avatar
+  // Preview avatar before upload — backend will save avatar later
   const handleAvatarChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -609,43 +639,67 @@ function ProfileSection({
     reader.readAsDataURL(file);
   };
 
-  // Handles profile save after editing
-  const handleSave = (e: React.FormEvent) => {
+  // Save profile — try API first, fall back to localStorage
+  const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
     setSuccess("");
 
-    // Check if name is empty
     if (!firstName.trim()) {
       setError("Name cannot be empty.");
       return;
     }
 
-    // Check if phone number is valid Australian number
-    if (!/^04\d{8}$/.test(phone)) {
-      setError(
-        "Phone must be a valid Australian mobile number (e.g. 0411000001).",
-      );
+    // Phone is optional — if provided, check for reasonable characters
+    if (phone && !/^[\d\s+\-().]{7,20}$/.test(phone)) {
+      setError("Phone number contains invalid characters.");
       return;
     }
 
-    // Update user in local storage
-    // Can be replaced with custom hook/read/write helper functions in the future
+    const token = localStorage.getItem("vv_token");
+
+    if (token) {
+      try {
+        const res = await fetch("/api/users/me", {
+          method: "PUT",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({
+            firstName: firstName.trim(),
+            lastName: lastName.trim(),
+            phone: phone.trim(),
+            bio: bio.trim(),
+            // Backend will save avatar later
+          }),
+        });
+        if (res.ok) {
+          setSuccess("Profile updated successfully.");
+          onSave(firstName.trim());
+          // Keep localStorage in sync
+          const current = JSON.parse(localStorage.getItem(storageKeys.currentUser) || "{}");
+          localStorage.setItem(storageKeys.currentUser, JSON.stringify({ ...current, firstName: firstName.trim(), lastName: lastName.trim() }));
+          return;
+        }
+      } catch {
+        // API not available, fall back to localStorage below
+      }
+    }
+
+    // Fallback: save to localStorage
     const users = JSON.parse(localStorage.getItem(storageKeys.users) || "[]");
     const updated = users.map((u: { email: string }) =>
-      u.email === email ? { ...u, name: firstName.trim(), phone, bio, avatar } : u,
+      u.email === email ? { ...u, firstName: firstName.trim(), lastName: lastName.trim(), phone, bio, avatarUrl: avatar } : u,
     );
     localStorage.setItem(storageKeys.users, JSON.stringify(updated));
 
-    const current = JSON.parse(
-      localStorage.getItem(storageKeys.currentUser) || "{}",
-    );
+    const current = JSON.parse(localStorage.getItem(storageKeys.currentUser) || "{}");
     localStorage.setItem(
       storageKeys.currentUser,
-      JSON.stringify({ ...current, name: firstName.trim(), avatar }),
+      JSON.stringify({ ...current, firstName: firstName.trim(), lastName: lastName.trim(), avatarUrl: avatar }),
     );
 
-    // Set success message
     setSuccess("Profile updated successfully.");
     onSave(firstName.trim());
   };
@@ -710,6 +764,16 @@ function ProfileSection({
           <span className="text-xs font-semibold text-blue-600 bg-blue-50 border border-blue-100 rounded-full px-3 py-1">
             Hirer
           </span>
+        </div>
+
+        {/** Show join date */}
+        <div className="w-full text-center">
+          <p className="text-xs text-gray-400 mb-1">Member since</p>
+          <p className="text-xs font-medium text-gray-600">
+            {joinedDate
+              ? new Date(joinedDate).toLocaleDateString("en-AU", { year: "numeric", month: "short" })
+              : "—"}
+          </p>
         </div>
       </div>
 
