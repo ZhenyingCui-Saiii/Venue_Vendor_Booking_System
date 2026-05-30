@@ -13,7 +13,11 @@ export type BookingStatus =
 @Check("CHK_booking_num_guests_positive", "num_guests > 0")
 @Check("CHK_booking_total_price_non_negative", "total_price >= 0")
 @Check("CHK_booking_dates_valid", "start_at < end_at")
-@Check("CHK_booking_status_valid", "status IN ('pending', 'confirmed', 'declined', 'cancelled', 'cancelled_late'")
+@Check(
+    "CHK_booking_status_valid", 
+    "status IN ('pending', 'confirmed', 'declined', 'cancelled', 'cancelled_late')"
+)
+
 export class Booking {
     @PrimaryGeneratedColumn({ name: "booking_id", type: "int"})
     id: number;
