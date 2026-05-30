@@ -1,3 +1,4 @@
+/*
 import { ComplianceDoc } from "@/lib/common-datatypes";
 
 // Templates for hirer compliance docs
@@ -30,3 +31,4 @@ export function createInitialComplianceDocs(hirerId: number): ComplianceDoc[] {
     score: 0,
   }));
 }
+*/

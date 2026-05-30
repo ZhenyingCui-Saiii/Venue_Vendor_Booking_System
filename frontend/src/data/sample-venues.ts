@@ -1,3 +1,4 @@
+
 import { Venue } from "@/lib/common-datatypes";
 import { storageKeys, readStorage, writeStorage } from "@/lib/storage";
 
@@ -50,6 +51,7 @@ export const sampleVenues: Venue[] = [
   },
 ];
 
+/*
 // Generates initial sample venues
 export function ensureInitialVenues() {
   const existingVenues = readStorage<Venue[]>(storageKeys.venues, []);
@@ -57,3 +59,4 @@ export function ensureInitialVenues() {
     writeStorage<Venue[]>(storageKeys.venues, sampleVenues);
   }
 }
+*/
