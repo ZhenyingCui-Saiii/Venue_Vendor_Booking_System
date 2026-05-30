@@ -1,7 +1,6 @@
 import { Column, CreateDateColumn, Entity, JoinColumn, ManyToOne, PrimaryGeneratedColumn } from "typeorm";
 import { Booking } from "./Booking";
 
-
 @Entity()
 export class VendorComment {
     @PrimaryGeneratedColumn({ name: "comment_id", type: "int"})
