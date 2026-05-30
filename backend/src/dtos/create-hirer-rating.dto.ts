@@ -9,6 +9,10 @@ import {
 
 export class CreateHirerRatingDTO {
   @IsInt()
+  @Min(1)
+  bookingId: number;
+
+  @IsInt()
   @Min(0)
   @Max(5)
   rating: number;

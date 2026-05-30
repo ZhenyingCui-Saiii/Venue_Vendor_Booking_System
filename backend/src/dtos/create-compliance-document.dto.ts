@@ -27,14 +27,4 @@ export class CreateComplianceDocumentDTO {
   @IsInt()
   @Min(1)
   sizeBytes: number;
-
-  fileData: Buffer;
-
-  @IsInt()
-  @Min(0)
-  @Max(100)
-  score: number;
-
-  @IsBoolean()
-  required: boolean;
 }

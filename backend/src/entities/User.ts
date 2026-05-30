@@ -38,7 +38,7 @@ export class User {
   phone: string | null;
 
   @Column({ type: "nvarchar", length: 20, nullable: false })
-  role: string;
+  role: "hirer" | "vendor" | "admin";
 
   @Column({ name: "avatar_url", type: "nvarchar", length: 500, nullable: true })
   avatarUrl: string | null;

@@ -6,10 +6,12 @@ import {
   JoinColumn,
   OneToOne,
   PrimaryGeneratedColumn,
+  Unique,
 } from "typeorm";
 import { Booking } from "./Booking";
 
 @Entity()
+@Unique(["booking"])
 @Check("CHK_hirer_rating_range", "rating BETWEEN 0 AND 5")
 export class HirerRating {
   @PrimaryGeneratedColumn({ name: "rating_id", type: "int" })

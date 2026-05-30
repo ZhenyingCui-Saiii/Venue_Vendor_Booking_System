@@ -6,7 +6,9 @@ import {
   IsPhoneNumber,
   IsString,
   IsUrl,
+  Matches,
   MaxLength,
+  MinLength,
 } from "class-validator";
 
 export class CreateUserDTO {
@@ -28,8 +30,10 @@ export class CreateUserDTO {
 
   @IsString()
   @IsNotEmpty()
+  @MinLength(6)
   @MaxLength(255)
-  passwordHash: string;
+  @Matches(/^(?=.*[a-z])(?=.*[A-Z])(?=.*[^A-Za-z0-9]).{6,}$/)
+  password: string;
 
   @IsOptional()
   @IsString()
@@ -40,7 +44,7 @@ export class CreateUserDTO {
   @IsString()
   @IsNotEmpty()
   @MaxLength(20)
-  @IsIn(["hirer", "vendor", "admin"])
+  @IsIn(["hirer", "vendor"])
   role: string;
 
   @IsOptional()
