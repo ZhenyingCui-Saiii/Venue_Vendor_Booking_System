@@ -36,6 +36,14 @@
 | created\_at | DATETIME2 | NOT NULL, DEFAULT SYSDATETIME() |
 | updated\_at | DATETIME2 | NOT NULL, DEFAULT SYSDATETIME() |
 
+**VenueKeyword**
+| Field | Type | Key / Constraint |
+| :---- | :---- | :---- |
+| keyword\_id | INT IDENTITY(1,1) | PK |
+| venue\_id | INT | FK → Venue.venue\_id, NOT NULL  |
+| keyword | NVARCHAR(50) | NOT NULL, UNIQUE(venue_id, keyword) |
+
+
 **Booking**
 
 | Field | Type | Key / Constraint |
