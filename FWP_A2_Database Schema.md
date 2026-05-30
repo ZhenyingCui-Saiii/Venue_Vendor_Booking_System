@@ -77,7 +77,6 @@ start\_at \< end\_at
 | end\_at | DATETIME2 | NOT NULL |
 | reason | NVARCHAR(255) | NULL |
 | created\_at | DATETIME2 | NOT NULL, DEFAULT SYSDATETIME() |
-| updated\_at | DATETIME2 | NOT NULL, DEFAULT SYSDATETIME() |
 
 Checks:  
 start\_at \< end\_at

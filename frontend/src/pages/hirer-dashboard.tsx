@@ -120,9 +120,9 @@ export default function HirerDashboard() {
             longitude: v.longitude != null ? Number(v.longitude) : undefined,
             capacity: Number(v.capacity ?? 0),
             pricePerHour: Number(v.pricePerHour ?? v.price_per_hour ?? 0),
-            imgUrl:
-              v.imgUrl != null
-                ? String(v.imgUrl)
+            imageUrl:
+              v.imageUrl != null
+                ? String(v.imageUrl)
                 : v.imageUrl != null
                 ? String(v.imageUrl)
                 : v.image_url != null
