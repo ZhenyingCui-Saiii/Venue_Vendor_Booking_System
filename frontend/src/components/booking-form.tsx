@@ -96,9 +96,9 @@ export default function Booking({ venue, onBack, onSubmit }: BookingProps) {
       {/** Booking form */}
       <div className="bg-white rounded-xl shadow-md border border-gray-100 overflow-hidden">
         {/** Venue display */}
-        {venue.imgUrl ? (
+        {venue.imageUrl ? (
           <img
-            src={venue.imgUrl}
+            src={venue.imageUrl}
             alt={venue.name}
             className="w-full object-cover"
             style={{ height: "220px" }}
