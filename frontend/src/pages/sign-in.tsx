@@ -14,7 +14,7 @@ function isStrongPassword(pw: string): boolean {
   return /^(?=.*[A-Z])(?=.*[a-z])(?=.*[!@#$%^&*]).{6,}$/.test(pw);
 }
 
-// Map user fields — backend may return snake_case or camelCase
+// Map user fields
 function normalizeUser(raw: Record<string, unknown>) {
   return {
     id: Number(raw.id ?? raw.user_id ?? 0),

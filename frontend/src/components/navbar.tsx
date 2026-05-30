@@ -8,8 +8,6 @@ import { User } from "@/lib/common-datatypes";
 const navLink =
   "text-sm font-bold text-gray-700 px-3 py-1.5 rounded transition-all hover:bg-blue-700 hover:text-white";
 
-// TODO: add current user as context? Load current user from backend
-
 // Navigation bar component
 export default function Navbar() {
   // State for router
@@ -24,7 +22,6 @@ export default function Navbar() {
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Reads current user from local storage
-  // TODO: Can be updated to use custom hook and/or readStorage helper function
   const readUser = () => {
     const raw = localStorage.getItem(storageKeys.currentUser);
     if (raw) {

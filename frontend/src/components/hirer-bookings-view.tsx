@@ -4,20 +4,18 @@ import VenueDetailView from "./venue-detail-view";
 import { getBookingStatusHeader } from "../lib/booking-helpers";
 import { Booking, BookingStatus, Venue } from "@/lib/common-datatypes";
 
-// Properties of HirerBookingsView component
 interface HirerBookingsViewProps {
   bookings: Booking[] | null;
   venues: Venue[];
   onCancelBooking: (bookingId: number) => void;
 }
 
-// Component to display bookings on hirer dashboard
 export default function HirerBookingsView({
   bookings,
   venues,
   onCancelBooking,
 }: HirerBookingsViewProps) {
-  // State to switch between display of detail view of venue of a booking, and bookings list
+  // Detail view state
   const [selectedVenue, setSelectedVenue] = useState<Venue | null>(null);
 
   // State for booking cancellation confirmation
@@ -35,7 +33,6 @@ export default function HirerBookingsView({
     );
   }
 
-  // Return booking view
   return (
     <div className="w-full max-w-5xl flex flex-col gap-6 text-center sm:items-start sm:text-left">
       <>
@@ -46,7 +43,7 @@ export default function HirerBookingsView({
                         onBack={() => setEditBooking(null)}
                     />
                 ) : */
-          /** Display venue of given booking if selected for detail view */
+          /** Detail view */
           selectedVenue ? (
             <VenueDetailView
               venue={selectedVenue}
@@ -57,24 +54,22 @@ export default function HirerBookingsView({
               onBack={() => setSelectedVenue(null)}
             />
           ) : (
-            /** Else show bookings in list */
             <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 mt-2 list-none p-0 m-0 w-full">
               {bookings.map((booking) => {
-                // Get venue by id stored in booking type
+                // Get venue
                 const venue = venues.filter(
                   (venue) => venue.id === booking.venueId,
                 )[0];
 
-                // Check if booking is already cancelled
+                // Check cancelled
                 const isCancelled =
                   booking.status === "cancelled" ||
                   booking.status === "cancelled_late";
 
-                // State for display of cancel button
+                // Can cancel
                 const canCancel =
                   !isCancelled && booking.status !== "declined";
 
-                // Booking display
                 return (
                   <li
                     key={booking.id}
@@ -194,7 +189,7 @@ export default function HirerBookingsView({
                         </div>
                       </div>
 
-                      {/** Show cancel confirmation dialog if booking has been selected for cancellation */}
+                      {/** Cancel confirm */}
                       {cancelConfirmId === booking.id ? (
                         <div className="mt-auto pt-3 border-t border-gray-100">
                           <p className="text-xs text-gray-500 mb-2">
@@ -219,7 +214,7 @@ export default function HirerBookingsView({
                           </div>
                         </div>
                       ) : (
-                        /** Else show detail view button and possibly cancellation button if booking is neither cancelled nor declined */
+                        /** Action buttons */
                         <div className="flex gap-2 mt-auto">
                           <button
                             name="show-details-btn"

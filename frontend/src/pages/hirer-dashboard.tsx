@@ -20,7 +20,7 @@ import {
 } from "@/lib/common-datatypes";
 import { createInitialComplianceDocs } from "@/data/compliance-docs";
 
-// Constant for navigation items to load specific tab when entering dashboard
+// Nav items
 const navItems = [
   { key: "overview", label: "Overview" },
   { key: "profile", label: "Profile" },
@@ -30,7 +30,7 @@ const navItems = [
   { key: "history", label: "Reputation & History" },
 ];
 
-// Hard-coded sample vendor comment for reputations & history tab
+// Sample comment
 const exampleVendorComment: VendorComment = {
   id: 1,
   bookingId: 7,
@@ -38,7 +38,6 @@ const exampleVendorComment: VendorComment = {
   createdAt: new Date().toISOString(),
 };
 
-// Hirer dashboard component/page
 export default function HirerDashboard() {
   // States for routing
   const router = useRouter();
@@ -72,13 +71,13 @@ export default function HirerDashboard() {
     exampleVendorComment,
   ]);
 
-  // Success message state for booking application submissions
+  // Booking success message
   const [successMessage, setSuccessMessage] = useState("");
 
   // Venues loading state
   const [venuesFetchLoading, setVenuesFetchLoading] = useState(false);
 
-  // Load current user from localStorage
+  // Load user
   useEffect(() => {
     ensureInitialVenues();
 
@@ -87,7 +86,6 @@ export default function HirerDashboard() {
     setCurrentUserLoaded(true);
   }, []);
 
-  // Use custom hook for reading/writing venues from/to local storage
   const {
     value: storedVenues,
     setValue: setStoredVenues,
@@ -157,7 +155,6 @@ export default function HirerDashboard() {
     fetchVenues();
   }, [venuesLoaded]);
 
-  // Use custom hook for reading/writing favourite venue ids of hirer from/to local storage
   const {
     value: favouriteVenueIds,
     setValue: setFavouriteVenueIds,
@@ -201,7 +198,6 @@ export default function HirerDashboard() {
     fetchFavourites();
   }, [favouritesLoaded]);
 
-  // Use custom hook for reading/writing bookings from/to local storage
   const {
     value: storedBookings,
     setValue: setStoredBookings,
@@ -276,7 +272,6 @@ export default function HirerDashboard() {
     fetchBookings();
   }, [bookingsLoaded]);
 
-  // Use custom hook for reading/writing compliance docs from/to local storage
   const {
     value: complianceDocs,
     setValue: setComplianceDocs,
@@ -340,14 +335,14 @@ export default function HirerDashboard() {
           // Local fallback
         }
       } catch {
-        // Save document locally if backend is not ready
+        // Local fallback
       }
     }
 
     fetchDocs();
   }, [complianceDocsLoaded]);
 
-  // Calculates and updates reputation score of user
+  // Update score
   const computeAndSetReputationScore = (documents: ComplianceDoc[]) => {
     // If no docs, set score to 0
     if (documents.length === 0) {
@@ -366,24 +361,23 @@ export default function HirerDashboard() {
       return sum + safeScore;
     }, 0);
 
-    // Calculate reputation score based on summed up scores and number of docs
     const reputationScore = Math.round(totalScore / documents.length);
     // Update state
     setReputationScore(reputationScore);
   };
 
-  // Recalculate reputation score if complianceDocs state changes
+  // Recalculate score
   useEffect(() => {
     computeAndSetReputationScore(complianceDocs);
   }, [complianceDocs]);
 
-  // Store venues by id with memo to prevent rerendering
+  // Venues by id
   const venuesById = useMemo(
     () => new Map(storedVenues.map((venue: Venue) => [venue.id, venue])),
     [storedVenues],
   );
 
-  // Store favourite venues by id with memo to prevent rerendering
+  // Favourite venues
   const favouriteVenues = useMemo<Venue[]>(
     () =>
       favouriteVenueIds
@@ -392,18 +386,15 @@ export default function HirerDashboard() {
     [favouriteVenueIds, venuesById],
   );
 
-  // Store bookings with memo to prevent rerendering
+  // Bookings list
   const bookings = useMemo<Booking[]>(() => {
-    // Check if storedBookings contains array
-    // Had some issues with that
     const safeBookings = Array.isArray(storedBookings) ? storedBookings : [];
 
-    // If user could not be loaded return empty array
     if (!currentUser) {
       return [];
     }
 
-    // Return only bookings made by current user
+    // Filter by user
     return safeBookings.filter((booking) => booking.hirerId === currentUser.id);
   }, [storedBookings, venuesById]);
 
@@ -423,7 +414,7 @@ export default function HirerDashboard() {
     return null;
   }
 
-  // Fix mobile layout — wait for all storage hooks
+  // Wait for storage
   if (!venuesLoaded || !favouritesLoaded || !bookingsLoaded) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gray-50">
@@ -435,7 +426,7 @@ export default function HirerDashboard() {
     );
   }
 
-  // Toggles venue from hirer's favourites given its id
+  // Toggle favourite
   const toggleFavouriteVenue = async (venueId: number) => {
     const isRemoving = favouriteVenueIds.includes(venueId);
 
@@ -638,12 +629,12 @@ export default function HirerDashboard() {
     );
   };
 
-  // Updates name of current user when profile is edited
+  // Update name
   const handleProfileSave = (newName: string) => {
     setCurrentUser((prev) => (prev ? { ...prev, name: newName } : prev));
   };
 
-  // Handles sign out of current user
+  // Sign out
   const handleSignOut = () => {
     localStorage.removeItem(storageKeys.currentUser);
     router.push("/sign-in");
@@ -715,9 +706,9 @@ export default function HirerDashboard() {
           return;
         }
       }
-      // Save document locally if backend is not ready
+      // Local fallback
     } catch {
-      // Save document locally if backend is not ready
+      // Local fallback
     }
 
     // Save locally
@@ -929,7 +920,6 @@ export default function HirerDashboard() {
   );
 }
 
-// Properties of profile section component
 interface ProfileSectionProps {
   onSave: (name: string) => void;
   complianceDocs: ComplianceDoc[];
@@ -937,7 +927,6 @@ interface ProfileSectionProps {
   onUploadComplianceDoc: (docId: number, file: File) => void;
 }
 
-// Component for profile section
 function ProfileSection({
   onSave,
   complianceDocs,
@@ -968,7 +957,7 @@ function ProfileSection({
           });
           if (res.ok) {
             const user = await res.json();
-            // Map user fields — handle snake_case or camelCase
+            // Map user fields
             setFirstName(String(user.firstName ?? user.first_name ?? ""));
             setLastName(String(user.lastName ?? user.last_name ?? ""));
             setPhone(String(user.phone ?? ""));
@@ -1057,7 +1046,7 @@ function ProfileSection({
           return;
         }
       } catch {
-        // API not available, fall back to localStorage below
+        // Local fallback
       }
     }
 
@@ -1078,12 +1067,12 @@ function ProfileSection({
     onSave(firstName.trim());
   };
 
-  // Mask email so that it is only partially shown
+  // Mask email
   const maskedEmail = email
     ? email.replace(/^(.{3})([^@]*)(@.+)$/, (_, a, _b, c) => `${a}******${c}`)
     : "";
 
-  // First letter of first name for avatar
+  // Avatar initials
   const initials = firstName
     .trim()
     .split(" ")
@@ -1307,7 +1296,6 @@ function ProfileSection({
   );
 }
 
-// Venue list section properties
 interface VenueListSectionProps {
   venues: Venue[];
   favouriteVenueIds: number[];
@@ -1322,7 +1310,6 @@ interface VenueListSectionProps {
   ) => void;
 }
 
-// Venue list section component
 function VenueListSection({
   venues,
   favouriteVenueIds,
