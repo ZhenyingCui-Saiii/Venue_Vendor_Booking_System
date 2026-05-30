@@ -1,4 +1,5 @@
 import {
+  Check,
   Column,
   CreateDateColumn,
   Entity,
@@ -13,6 +14,8 @@ import { VenueKeyword } from "./VenueKeyword";
 import { BlockedTimeslot } from './BlockedTimeslot';
 
 @Entity()
+@Check("CHK_venue_capacity_positive", "capacity > 0")
+@Check("CHK_venue_price_non_negative", "price_per_hour >= 0")
 export class Venue {
   @PrimaryGeneratedColumn({ name: "venue_id", type: "int" })
   id: number;

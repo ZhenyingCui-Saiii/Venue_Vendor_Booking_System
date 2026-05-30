@@ -1,13 +1,14 @@
-import { Column, CreateDateColumn, Entity, JoinColumn, ManyToOne, PrimaryGeneratedColumn } from "typeorm";
+import { Check, Column, CreateDateColumn, Entity, JoinColumn, OneToOne, PrimaryGeneratedColumn } from "typeorm";
 import { Booking } from "./Booking";
 
 
 @Entity()
+@Check("CHK_hirer_rating_range", "rating BETWEEN 0 AND 5")
 export class HirerRating {
     @PrimaryGeneratedColumn({ name: "rating_id", type: "int" })
     id: number;
 
-    @ManyToOne(() => Booking, { nullable: false})
+    @OneToOne(() => Booking, { nullable: false})
     @JoinColumn({ name: "booking_id" })
     booking: Booking;
 

@@ -1,4 +1,5 @@
 import {
+  Check,
   Column,
   CreateDateColumn,
   Entity,
@@ -10,6 +11,7 @@ import {
 import { Venue } from "./Venue";
 
 @Entity()
+@Check("CHK_blocked_timeslot_dates_valid", "start_at < end_at")
 export class BlockedTimeslot {
   @PrimaryGeneratedColumn({ name: "block_id", type: "int" })
   id: number;

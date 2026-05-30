@@ -1,7 +1,9 @@
-import { Column, Entity, JoinColumn, ManyToOne, PrimaryGeneratedColumn } from "typeorm";
+import { Check, Column, CreateDateColumn, Entity, JoinColumn, ManyToOne, PrimaryGeneratedColumn } from "typeorm";
 import { User } from "./User";
 
 @Entity()
+@Check("CHK_compliance_size_positive", "size_bytes > 0")
+@Check("CHK_compliance_score_range", "score BETWEEN 0 AND 100")
 export class ComplianceDocument {
     @PrimaryGeneratedColumn({ name: "document_id", type: "int"})
     id: number;
@@ -23,7 +25,7 @@ export class ComplianceDocument {
     sizeBytes: number;
 
     @Column({ name: "file_data", type: "varbinary", length: "MAX", nullable: false })
-    fileData: Blob;
+    fileData: Buffer;
 
     @Column({ type: "int", nullable: false })
     score: number;
@@ -34,6 +36,6 @@ export class ComplianceDocument {
     @Column({ type: "bit", nullable: false, default: 0 })
     verified: boolean;
 
-    @Column({ type: "datetime2", nullable: false })
+    @CreateDateColumn({ name: "uploaded_at", type: "datetime2", nullable: false })
     uploadedAt: Date;
 }
