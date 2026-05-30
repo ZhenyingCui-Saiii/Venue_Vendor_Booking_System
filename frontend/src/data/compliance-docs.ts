@@ -1,4 +1,3 @@
-/*
 import { ComplianceDoc } from "@/lib/common-datatypes";
 
 // Templates for hirer compliance docs
@@ -16,7 +15,7 @@ export const complianceDocTemplates = [
   },
 ];
 
-// Generates template compliance docs for each hirer
+// Create blank compliance doc templates for a new hirer
 export function createInitialComplianceDocs(hirerId: number): ComplianceDoc[] {
   return complianceDocTemplates.map((template, index) => ({
     id: index + 1,
@@ -31,4 +30,3 @@ export function createInitialComplianceDocs(hirerId: number): ComplianceDoc[] {
     score: 0,
   }));
 }
-*/

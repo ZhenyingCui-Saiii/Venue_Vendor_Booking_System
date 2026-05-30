@@ -51,12 +51,10 @@ export const sampleVenues: Venue[] = [
   },
 ];
 
-/*
-// Generates initial sample venues
+// Load sample venues into storage if none exist
 export function ensureInitialVenues() {
   const existingVenues = readStorage<Venue[]>(storageKeys.venues, []);
   if (existingVenues.length === 0) {
     writeStorage<Venue[]>(storageKeys.venues, sampleVenues);
   }
 }
-*/

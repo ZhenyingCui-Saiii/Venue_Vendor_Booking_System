@@ -529,8 +529,8 @@ export default function HirerDashboard() {
           hirerId: currentUser.id,
           eventName,
           numGuests,
-          startDate,
-          endDate,
+          startAt: startDate,
+          endAt: endDate,
           totalPrice,
           status: "pending",
         }),
@@ -968,13 +968,14 @@ function ProfileSection({
           });
           if (res.ok) {
             const user = await res.json();
-            setFirstName(user.firstName || "");
-            setLastName(user.lastName || "");
-            setPhone(user.phone || "");
-            setBio(user.bio || "");
-            setEmail(user.email || "");
-            setAvatar(user.avatarUrl || null);
-            setJoinedDate(user.createdAt || "");
+            // Map user fields — handle snake_case or camelCase
+            setFirstName(String(user.firstName ?? user.first_name ?? ""));
+            setLastName(String(user.lastName ?? user.last_name ?? ""));
+            setPhone(String(user.phone ?? ""));
+            setBio(String(user.bio ?? ""));
+            setEmail(String(user.email ?? ""));
+            setAvatar((user.avatarUrl ?? user.avatar_url ?? null) as string | null);
+            setJoinedDate(String(user.createdAt ?? user.created_at ?? ""));
             return;
           }
         } catch {

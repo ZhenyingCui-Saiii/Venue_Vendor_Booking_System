@@ -14,6 +14,28 @@ function isStrongPassword(pw: string): boolean {
   return /^(?=.*[A-Z])(?=.*[a-z])(?=.*[!@#$%^&*]).{6,}$/.test(pw);
 }
 
+// Map user fields — backend may return snake_case or camelCase
+function normalizeUser(raw: Record<string, unknown>) {
+  return {
+    id: Number(raw.id ?? raw.user_id ?? 0),
+    firstName: String(raw.firstName ?? raw.first_name ?? ""),
+    lastName: String(raw.lastName ?? raw.last_name ?? ""),
+    email: String(raw.email ?? ""),
+    phone: raw.phone != null ? String(raw.phone) : undefined,
+    role: String(raw.role ?? "hirer"),
+    avatarUrl:
+      raw.avatarUrl != null
+        ? String(raw.avatarUrl)
+        : raw.avatar_url != null
+        ? String(raw.avatar_url)
+        : undefined,
+    bio: raw.bio != null ? String(raw.bio) : undefined,
+    createdAt: String(raw.createdAt ?? raw.created_at ?? new Date().toISOString()),
+    updatedAt: String(raw.updatedAt ?? raw.updated_at ?? new Date().toISOString()),
+    isActive: Boolean(raw.isActive ?? raw.is_active ?? true),
+  };
+}
+
 function isValidEmail(email: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 }
@@ -97,15 +119,18 @@ export default function SignIn() {
         localStorage.setItem("vv_token", data.token);
       }
       if (data.user) {
-        localStorage.setItem(storageKeys.currentUser, JSON.stringify(data.user));
-      }
+        // Normalize fields before saving
+        const user = normalizeUser(data.user as Record<string, unknown>);
+        localStorage.setItem(storageKeys.currentUser, JSON.stringify(user));
 
-      // Redirect by role
-      const role = data.user?.role;
-      if (role === "hirer") {
-        router.push("/hirer-dashboard");
-      } else if (role === "vendor") {
-        router.push("/vendor-dashboard");
+        // Redirect by role
+        if (user.role === "hirer") {
+          router.push("/hirer-dashboard");
+        } else if (user.role === "vendor") {
+          router.push("/vendor-dashboard");
+        } else {
+          router.push("/");
+        }
       } else {
         router.push("/");
       }
