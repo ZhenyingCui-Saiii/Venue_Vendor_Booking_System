@@ -1,5 +1,5 @@
 import {
-    Check,
+  Check,
   Column,
   CreateDateColumn,
   Entity,

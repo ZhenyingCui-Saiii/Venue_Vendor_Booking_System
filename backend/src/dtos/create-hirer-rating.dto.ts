@@ -1,13 +1,19 @@
-import { IsInt, IsOptional, IsString, Max, MaxLength, Min } from "class-validator";
-
+import {
+  IsInt,
+  IsOptional,
+  IsString,
+  Max,
+  MaxLength,
+  Min,
+} from "class-validator";
 
 export class CreateHirerRatingDTO {
-    @IsInt()
-    @Min(0)
-    @Max(5)
-    rating: number;
+  @IsInt()
+  @Min(0)
+  @Max(5)
+  rating: number;
 
-    @IsOptional()
-    @IsString()
-    comment?: string;
+  @IsOptional()
+  @IsString()
+  comment?: string;
 }

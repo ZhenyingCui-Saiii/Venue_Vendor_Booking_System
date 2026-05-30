@@ -11,7 +11,7 @@ import {
 } from "typeorm";
 import { User } from "./User";
 import { VenueKeyword } from "./VenueKeyword";
-import { BlockedTimeslot } from './BlockedTimeslot';
+import { BlockedTimeslot } from "./BlockedTimeslot";
 
 @Entity()
 @Check("CHK_venue_capacity_positive", "capacity > 0")
@@ -42,7 +42,13 @@ export class Venue {
   @Column({ type: "int", nullable: false })
   capacity: number;
 
-  @Column({ name: "price_per_hour", type: "decimal", precision: 10, scale: 2, nullable: false })
+  @Column({
+    name: "price_per_hour",
+    type: "decimal",
+    precision: 10,
+    scale: 2,
+    nullable: false,
+  })
   pricePerHour: number;
 
   @Column({ name: "image_url", type: "nvarchar", length: 500, nullable: false })
