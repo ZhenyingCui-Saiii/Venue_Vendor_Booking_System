@@ -45,3 +45,4 @@ backend/dist/entities/VenueReview.js
 backend/dist/entities/VenueReview.js.map
 backend/src/config/.env
 backend/.env
+/backend/dist
