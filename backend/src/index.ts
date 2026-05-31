@@ -1,7 +1,7 @@
 import "reflect-metadata";
-import express from "express";
+import { app } from "./app";
 import { AppDataSource } from "./data-source";
-const app = express();
+
 const PORT = process.env.PORT || 3001;
 
 
