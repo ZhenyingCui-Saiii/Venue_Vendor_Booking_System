@@ -1,9 +1,7 @@
 import {
-  IsBoolean,
   IsInt,
   IsNotEmpty,
   IsString,
-  Max,
   MaxLength,
   Min,
 } from "class-validator";

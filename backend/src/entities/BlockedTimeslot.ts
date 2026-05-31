@@ -33,7 +33,4 @@ export class BlockedTimeslot {
 
   @CreateDateColumn({ name: "created_at", type: "datetime2", nullable: false })
   createdAt: Date;
-
-  @UpdateDateColumn({ name: "updated_at", type: "datetime2", nullable: false })
-  updatedAt: Date;
 }

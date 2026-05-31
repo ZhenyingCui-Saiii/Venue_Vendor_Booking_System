@@ -39,13 +39,13 @@ export class CreateUserDTO {
   @IsString()
   @MaxLength(20)
   @IsPhoneNumber()
-  phone: string;
+  phone?: string;
 
   @IsString()
   @IsNotEmpty()
   @MaxLength(20)
   @IsIn(["hirer", "vendor"])
-  role: string;
+  role: "hirer" | "vendor";
 
   @IsOptional()
   @IsString()
