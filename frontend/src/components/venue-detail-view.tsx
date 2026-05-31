@@ -44,9 +44,9 @@ export default function VenueDetailView({
       {/** Venue details */}
       <div className="bg-white rounded-xl shadow-md border border-gray-100 overflow-hidden">
         {/** Header image */}
-        {venue.imgUrl ? (
+        {venue.imageUrl ? (
           <img
-            src={venue.imgUrl}
+            src={venue.imageUrl}
             alt={venue.name}
             className="w-full object-cover mt-0"
             style={{ height: "280px" }}

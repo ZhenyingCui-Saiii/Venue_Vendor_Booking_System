@@ -103,9 +103,9 @@ export default function FavouriteVenuesList({
                 >
                   {/** Header venue image with toggle icon/button */}
                   <div className="relative">
-                    {favVen.imgUrl ? (
+                    {favVen.imageUrl ? (
                       <img
-                        src={favVen.imgUrl}
+                        src={favVen.imageUrl}
                         alt={favVen.name}
                         className="w-full object-cover mt-0"
                         style={{ height: "180px" }}

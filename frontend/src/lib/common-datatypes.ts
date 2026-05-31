@@ -24,7 +24,7 @@ export type Venue = {
   longitude?: number;
   capacity: number;
   pricePerHour: number;
-  imgUrl?: string;
+  imageUrl?: string;
   isFeatured: boolean;
   isActive: boolean;
   createdAt: string;

@@ -292,9 +292,9 @@ export default function VenueList({
                     {/** Header of venue tile */}
                     <div className="relative">
                       {/** Venue image */}
-                      {item.imgUrl ? (
+                      {item.imageUrl ? (
                         <img
-                          src={item.imgUrl}
+                          src={item.imageUrl}
                           alt={item.name}
                           className="w-full object-cover mt-0"
                           style={{ height: "180px" }}

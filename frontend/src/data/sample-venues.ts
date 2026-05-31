@@ -11,7 +11,7 @@ export const sampleVenues: Venue[] = [
     capacity: 250,
     pricePerHour: 1200,
     /**Photo of <a href="https://unsplash.com/de/@ibrahimboran?utm_source=unsplash&utm_medium=referral&utm_content=creditCopyText">Ibrahim Boran</a> on <a href="https://unsplash.com/de/fotos/formelle-tischdekoration-m8YjB0noWiY?utm_source=unsplash&utm_medium=referral&utm_content=creditCopyText">Unsplash</a>*/
-    imgUrl: "/images/ibrahim-boran-m8YjB0noWiY-unsplash.jpg",
+    imageUrl: "/images/ibrahim-boran-m8YjB0noWiY-unsplash.jpg",
     description: "Spacious venue for weddings with many guests.",
     vendorId: 0,
     isFeatured: true,
@@ -26,7 +26,7 @@ export const sampleVenues: Venue[] = [
     capacity: 520,
     pricePerHour: 1500,
     /**Photo of <a href="https://unsplash.com/de/@seththr?utm_source=unsplash&utm_medium=referral&utm_content=creditCopyText">Seth Reese</a> on <a href="https://unsplash.com/de/fotos/band-mit-instrumenten-auf-der-buhne-lA2qXhn4L2A?utm_source=unsplash&utm_medium=referral&utm_content=creditCopyText">Unsplash</a>*/
-    imgUrl: "/images/seth-reese-lA2qXhn4L2A-unsplash.jpg",
+    imageUrl: "/images/seth-reese-lA2qXhn4L2A-unsplash.jpg",
     description: "Large venue for concerts which takes up to 520 persons at once.",
     vendorId: 0,
     isFeatured: false,
@@ -41,7 +41,7 @@ export const sampleVenues: Venue[] = [
     capacity: 20,
     pricePerHour: 500,
     /**Photo of <a href="https://unsplash.com/de/@evangelineshaw?utm_source=unsplash&utm_medium=referral&utm_content=creditCopyText">Evangeline Shaw</a> on <a href="https://unsplash.com/de/fotos/personen-in-der-konferenz-nwLTVwb7DbU?utm_source=unsplash&utm_medium=referral&utm_content=creditCopyText">Unsplash</a>*/
-    imgUrl: "/images/evangeline-shaw-nwLTVwb7DbU-unsplash.jpg",
+    imageUrl: "/images/evangeline-shaw-nwLTVwb7DbU-unsplash.jpg",
     description: "Medium sized conference room with enough space for your company's next meeting.",
     vendorId: 0,
     isFeatured: false,

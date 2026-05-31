@@ -76,9 +76,9 @@ export default function HirerBookingsView({
                     className={`bg-white rounded-xl shadow-md border border-gray-100 overflow-hidden flex flex-col transition-all hover:scale-[1.02] hover:shadow-lg ${isCancelled ? "opacity-60 grayscale-[30%]" : ""}`}
                   >
                     {/** Header image of venue */}
-                    {venue.imgUrl ? (
+                    {venue.imageUrl ? (
                       <img
-                        src={venue.imgUrl}
+                        src={venue.imageUrl}
                         alt={venue.name}
                         className="w-full object-cover mt-0"
                         style={{ height: "160px" }}

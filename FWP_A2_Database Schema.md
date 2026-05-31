@@ -24,13 +24,13 @@
 | venue\_id | INT IDENTITY(1,1) | PK |
 | vendor\_id | INT | FK → User.user\_id, NOT NULL |
 | name | NVARCHAR(150) | NOT NULL |
-| description | NVARCHAR(MAX) | NULL |
+| description | NVARCHAR(MAX) | NOT NULL |
 | address | NVARCHAR(255) | NOT NULL |
 | latitude | DECIMAL(9,6) | NULL |
 | longitude | DECIMAL(9,6) | NULL |
 | capacity | INT | NOT NULL, CHECK capacity \> 0 |
 | price\_per\_hour | DECIMAL(10,2) | NOT NULL, CHECK price\_per\_hour \>= 0 |
-| image\_url | NVARCHAR(500) | NULL |
+| image\_url | NVARCHAR(500) | NOT NULL |
 | is\_featured | BIT | NOT NULL, DEFAULT 0 |
 | is\_active | BIT | NOT NULL, DEFAULT 1 |
 | created\_at | DATETIME2 | NOT NULL, DEFAULT SYSDATETIME() |
