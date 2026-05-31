@@ -43,3 +43,4 @@ backend/dist/entities/VenueKeyword.js
 backend/dist/entities/VenueKeyword.js.map
 backend/dist/entities/VenueReview.js
 backend/dist/entities/VenueReview.js.map
+backend/src/config/.env
