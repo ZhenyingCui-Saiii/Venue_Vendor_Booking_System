@@ -1,8 +1,20 @@
+import bcrypt from "bcrypt";
+
+const SALT_ROUNDS = 10;
+
+// Check password strength
+export function isStrongPassword(password: string): boolean {
+  return /^(?=.*[A-Z])(?=.*[a-z])(?=.*[!@#$%^&*]).{6,}$/.test(password);
+}
+
 // Hashes password for storing in database/localStorage
-async function hashPassword(password: string): Promise<string> {
-  const encoder = new TextEncoder();
-  const data = encoder.encode(password);
-  const hashBuffer = await crypto.subtle.digest("SHA-256", data);
-  const hashArray = Array.from(new Uint8Array(hashBuffer));
-  return hashArray.map((b) => b.toString(16).padStart(2, "0")).join("");
+export async function hashPassword(password: string): Promise<string> {
+  return bcrypt.hash(password, SALT_ROUNDS);
+}
+
+export async function verifyPassword(
+    password: string,
+    passwordHash: string,
+): Promise<boolean> {
+    return bcrypt.compare(password, passwordHash);
 }
