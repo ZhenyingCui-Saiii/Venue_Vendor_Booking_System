@@ -1,5 +1,6 @@
 import "reflect-metadata";
 import { DataSource } from "typeorm";
+import { env } from "./config/env";
 import { BlockedTimeslot } from "./entities/BlockedTimeslot";
 import { Booking } from "./entities/Booking";
 import { ComplianceDocument } from "./entities/ComplianceDocument";
@@ -13,19 +14,20 @@ import { VenueReview } from "./entities/VenueReview";
 
 export const AppDataSource = new DataSource({
   type: "mssql",
-  host: "dipto-database.cn2ems8y2mfe.ap-southeast-2.rds.amazonaws.com",
-  username: "diptoStudent",
-  password: "COSC2758-2026@!",
-  database: "diptoStudent",
+  host: env.db.host,
+  port: env.db.port,
+  username: env.db.username,
+  password: env.db.password,
+  database: env.db.database,
       options: {
-        encrypt: false, // Use this for Azure SQL Database
+        encrypt: env.db.encrypt, // Use this for Azure SQL Database
         //trustedConnection: false // Use this for Windows Authentication (if applicable)
     },
   // synchronize: true will automatically create database tables based on entity definitions
   // and update them when entity definitions change. This is useful during development
   // but should be disabled in production to prevent accidental data loss.
-  synchronize: true, 
-  logging: true, // Enable logging for debugging purposes
+  synchronize: env.db.synchronize, 
+  logging: env.db.logging, // Enable logging for debugging purposes
   entities: [
         BlockedTimeslot,
         Booking,
