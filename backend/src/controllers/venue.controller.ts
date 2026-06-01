@@ -4,7 +4,8 @@ import { CreateVenueDTO } from "../dtos/create-venue.dto";
 import { VenueKeyword } from "../entities/VenueKeyword";
 import { AppDataSource } from "../data-source";
 import { normalizeKeywords } from "../utils/keywords";
-import { toSafeVenue } from "../utils/venue";
+import { canManageVenue, toSafeVenue } from "../utils/venue";
+import { parsePositiveId } from "../utils/id";
 
 export class VenueController {
   private venueRepo = AppDataSource.getRepository(Venue);
@@ -25,7 +26,7 @@ export class VenueController {
   getOne = async (req: Request, res: Response) => {
     const venueId = Number(req.params.id);
 
-    if (Number.isNaN(venueId)) {
+    if (parsePositiveId(venueId)) {
       return res.status(400).json({ message: "Invalid venue ID" });
     }
 
@@ -50,7 +51,7 @@ export class VenueController {
   create = async (req: Request<{}, {}, CreateVenueDTO>, res: Response) => {
     if (!req.user) {
       return res.status(401).json({ message: "Authentication required" });
-    } else if (req.user.role != "vendor" && req.user.role != "admin") {
+    } else if (req.user.role !== "vendor" && req.user.role !== "admin") {
       return res.status(403).json({ message: "Forbidden" });
     }
 
@@ -98,7 +99,7 @@ export class VenueController {
   update = async (req: Request, res: Response) => {
     if (!req.user) {
       return res.status(401).json({ message: "Authentication required" });
-    } else if (req.user.role != "vendor" && req.user.role != "admin") {
+    } else if (req.user.role !== "vendor" && req.user.role !== "admin") {
       return res.status(403).json({ message: "Forbidden" });
     }
 
@@ -121,7 +122,7 @@ export class VenueController {
     }
 
     // Check if current user is owner of venue
-    if (req.user.role !== "admin" && req.user.id !== venue.vendor.id) {
+    if (!canManageVenue(venue, req.user)) {
       return res.status(403).json({ message: "Forbidden" });
     }
 
@@ -176,7 +177,7 @@ export class VenueController {
   deactivate = async (req: Request, res: Response) => {
     if (!req.user) {
       return res.status(401).json({ message: "Authentication required" });
-    } else if (req.user.role != "vendor" && req.user.role != "admin") {
+    } else if (req.user.role !== "vendor" && req.user.role != "admin") {
       return res.status(403).json({ message: "Forbidden" });
     }
 
@@ -198,7 +199,7 @@ export class VenueController {
     }
 
     // Check if current user is owner of venue
-    if (req.user.role !== "admin" && req.user.id !== venue.vendor.id) {
+    if (!canManageVenue(venue, req.user)) {
       return res.status(403).json({ message: "Forbidden" });
     }
 

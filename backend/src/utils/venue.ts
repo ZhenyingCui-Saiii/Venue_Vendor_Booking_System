@@ -19,3 +19,10 @@ export function toSafeVenue(venue: Venue) {
     keywords: venue.keywords?.map((keyword) => keyword.keyword) ?? [],
   };
 }
+
+export function canManageVenue(
+  venue: Venue,
+  user: { id: number; role: string },
+) {
+  return user.role === "admin" || venue.vendor.id === user.id;
+}
