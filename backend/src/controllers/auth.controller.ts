@@ -4,22 +4,7 @@ import { CreateUserDTO } from "../dtos/create-user.dto";
 import { User } from "../entities/User";
 import { generateToken } from "../utils/jwt";
 import { hashPassword, verifyPassword } from "../utils/password";
-
-function toSafeUser(user: User) {
-  return {
-    id: user.id,
-    firstName: user.firstName,
-    lastName: user.lastName,
-    email: user.email,
-    phone: user.phone,
-    role: user.role,
-    avatarUrl: user.avatarUrl,
-    bio: user.bio,
-    createdAt: user.createdAt,
-    updatedAt: user.updatedAt,
-    isActive: user.isActive,
-  };
-}
+import { toSafeUser } from "../utils/user";
 
 export class AuthController {
   private userRepo = AppDataSource.getRepository(User);
