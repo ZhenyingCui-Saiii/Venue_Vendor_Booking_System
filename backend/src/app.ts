@@ -19,6 +19,6 @@ app.use("/api/compliance", complianceRoutes);
 app.use("/api/favourite", favouriteRoutes);
 app.use("/api/user", userRoutes);
 app.use("/api/vendor", vendorRoutes);
-app.use("/api/venue", venueRoutes);
+app.use("/api/venues", venueRoutes);
 
 app.use(errorMiddleware);
