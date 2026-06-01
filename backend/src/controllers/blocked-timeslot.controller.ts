@@ -6,7 +6,7 @@ import { BlockedTimeslot } from "../entities/BlockedTimeslot";
 import { Booking } from "../entities/Booking";
 import { Venue } from "../entities/Venue";
 import { parsePositiveId } from "../utils/id";
-import { canManageVenue } from "../utils/venue";
+import { ownsVenue } from "../utils/venue";
 import { toSafeBlockedTimeslot } from "../utils/blocked-timeslot";
 
 export class BlockedTimeslotController {
@@ -20,7 +20,7 @@ export class BlockedTimeslotController {
   ) => {
     if (!req.user) {
       return res.status(401).json({ message: "Authentication required" });
-    } else if (req.user.role !== "vendor" && req.user.role !== "admin") {
+    } else if (req.user.role !== "vendor") {
       return res.status(403).json({ message: "Forbidden" });
     }
 
@@ -41,7 +41,7 @@ export class BlockedTimeslotController {
 
     if (!venue) {
       return res.status(404).json({ message: "Venue not found" });
-    } else if (!canManageVenue(venue, req.user)) {
+    } else if (!ownsVenue(venue, req.user)) {
       return res.status(403).json({ message: "Forbidden" });
     }
 
@@ -102,7 +102,7 @@ export class BlockedTimeslotController {
   getAll = async (req: Request<{ venueId: string }>, res: Response) => {
     if (!req.user) {
       return res.status(401).json({ message: "Authentication required" });
-    } else if (req.user.role !== "vendor" && req.user.role !== "admin") {
+    } else if (req.user.role !== "vendor") {
       return res.status(403).json({ message: "Forbidden" });
     }
 
@@ -119,7 +119,7 @@ export class BlockedTimeslotController {
 
     if (!venue) {
       return res.status(404).json({ message: "Venue not found" });
-    } else if (!canManageVenue(venue, req.user)) {
+    } else if (!ownsVenue(venue, req.user)) {
       return res.status(403).json({ message: "Forbidden" });
     }
 
@@ -139,7 +139,7 @@ export class BlockedTimeslotController {
   delete = async (req: Request<{ id: string }>, res: Response) => {
     if (!req.user) {
       return res.status(401).json({ message: "Authentication required" });
-    } else if (req.user.role !== "vendor" && req.user.role !== "admin") {
+    } else if (req.user.role !== "vendor") {
       return res.status(403).json({ message: "Forbidden" });
     }
 
@@ -160,7 +160,7 @@ export class BlockedTimeslotController {
 
     if (!blockedTimeslot) {
       return res.status(404).json({ message: "Blocked timeslot not found" });
-    } else if (!canManageVenue(blockedTimeslot.venue, req.user)) {
+    } else if (!ownsVenue(blockedTimeslot.venue, req.user)) {
       return res.status(403).json({ message: "Forbidden" });
     }
 

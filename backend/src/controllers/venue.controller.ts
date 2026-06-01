@@ -4,7 +4,7 @@ import { CreateVenueDTO } from "../dtos/create-venue.dto";
 import { VenueKeyword } from "../entities/VenueKeyword";
 import { AppDataSource } from "../data-source";
 import { normalizeKeywords } from "../utils/keywords";
-import { canManageVenue, toSafeVenue } from "../utils/venue";
+import { ownsVenue, toSafeVenue } from "../utils/venue";
 import { parsePositiveId } from "../utils/id";
 
 export class VenueController {
@@ -23,10 +23,10 @@ export class VenueController {
     res.json(venues.map(toSafeVenue));
   };
 
-  getOne = async (req: Request, res: Response) => {
-    const venueId = Number(req.params.id);
+  getOne = async (req: Request<{ id: string }>, res: Response) => {
+    const venueId = parsePositiveId(req.params.id);
 
-    if (parsePositiveId(venueId)) {
+    if (!venueId) {
       return res.status(400).json({ message: "Invalid venue ID" });
     }
 
@@ -51,7 +51,7 @@ export class VenueController {
   create = async (req: Request<{}, {}, CreateVenueDTO>, res: Response) => {
     if (!req.user) {
       return res.status(401).json({ message: "Authentication required" });
-    } else if (req.user.role !== "vendor" && req.user.role !== "admin") {
+    } else if (req.user.role !== "vendor") {
       return res.status(403).json({ message: "Forbidden" });
     }
 
@@ -96,16 +96,16 @@ export class VenueController {
     }
   };
 
-  update = async (req: Request, res: Response) => {
+  update = async (req: Request<{ id: string }>, res: Response) => {
     if (!req.user) {
       return res.status(401).json({ message: "Authentication required" });
-    } else if (req.user.role !== "vendor" && req.user.role !== "admin") {
+    } else if (req.user.role !== "vendor") {
       return res.status(403).json({ message: "Forbidden" });
     }
 
-    const venueId = Number(req.params.id);
+    const venueId = parsePositiveId(req.params.id);
 
-    if (Number.isNaN(venueId)) {
+    if (!venueId) {
       return res.status(400).json({ message: "Invalid venue ID" });
     }
 
@@ -122,7 +122,7 @@ export class VenueController {
     }
 
     // Check if current user is owner of venue
-    if (!canManageVenue(venue, req.user)) {
+    if (!ownsVenue(venue, req.user)) {
       return res.status(403).json({ message: "Forbidden" });
     }
 
@@ -174,17 +174,17 @@ export class VenueController {
    * @param res - Express response object
    * @returns 204 status on success, 401 if not authenticated, 403 if venue not owned by current user, 404 if venue not found, 500 if deactivating/updating venue fails
    */
-  deactivate = async (req: Request, res: Response) => {
+  deactivate = async (req: Request<{ id: string }>, res: Response) => {
     if (!req.user) {
       return res.status(401).json({ message: "Authentication required" });
-    } else if (req.user.role !== "vendor" && req.user.role != "admin") {
+    } else if (req.user.role !== "vendor") {
       return res.status(403).json({ message: "Forbidden" });
     }
 
     /** Deactivate the venue in the database */
-    const venueId = Number(req.params.id);
+    const venueId = parsePositiveId(req.params.id);
 
-    if (Number.isNaN(venueId)) {
+    if (!venueId) {
       return res.status(400).json({ message: "Invalid venue ID" });
     }
 
@@ -199,7 +199,7 @@ export class VenueController {
     }
 
     // Check if current user is owner of venue
-    if (!canManageVenue(venue, req.user)) {
+    if (!ownsVenue(venue, req.user)) {
       return res.status(403).json({ message: "Forbidden" });
     }
 
