@@ -9,6 +9,7 @@ import favouriteRoutes from "./routes/favourite.routes";
 import userRoutes from "./routes/user.routes";
 import vendorRoutes from "./routes/vendor.routes";
 import venueRoutes from "./routes/venue.routes";
+import blockedTimeslotRoutes from "./routes/blocked-timeslot.routes";
 import { errorMiddleware } from "./middleware/error.middleware";
 
 app.use(cors());
@@ -20,5 +21,6 @@ app.use("/api/favourite", favouriteRoutes);
 app.use("/api/user", userRoutes);
 app.use("/api/vendor", vendorRoutes);
 app.use("/api/venues", venueRoutes);
+app.use("/api/blocked-timeslots", blockedTimeslotRoutes);
 
 app.use(errorMiddleware);
