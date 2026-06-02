@@ -100,7 +100,7 @@ export default function SignIn() {
 
     try {
       // Sign in
-      const res = await fetch("/api/auth/login", {
+      const res = await fetch("/api/auth/sign-in", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email, password }),

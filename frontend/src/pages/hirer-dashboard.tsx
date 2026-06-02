@@ -121,8 +121,6 @@ export default function HirerDashboard() {
             imageUrl:
               v.imageUrl != null
                 ? String(v.imageUrl)
-                : v.imageUrl != null
-                ? String(v.imageUrl)
                 : v.image_url != null
                 ? String(v.image_url)
                 : undefined,
@@ -130,13 +128,21 @@ export default function HirerDashboard() {
             isActive: Boolean(v.isActive ?? v.is_active ?? true),
             createdAt: String(v.createdAt ?? v.created_at ?? new Date().toISOString()),
             updatedAt: String(v.updatedAt ?? v.updated_at ?? new Date().toISOString()),
-            // Map keywords
+            // Map keywords — handle string[] or { keyword: string }[] from backend
             keywords: Array.isArray(v.keywords)
-              ? (v.keywords as unknown[]).map(String)
+              ? (v.keywords as unknown[]).map((k) =>
+                  typeof k === "string"
+                    ? k
+                    : String((k as Record<string, unknown>).keyword ?? k)
+                )
               : typeof v.keywords === "string"
               ? (v.keywords as string).split(",").map((s) => s.trim()).filter(Boolean)
               : Array.isArray(v.tags)
-              ? (v.tags as unknown[]).map(String)
+              ? (v.tags as unknown[]).map((k) =>
+                  typeof k === "string"
+                    ? k
+                    : String((k as Record<string, unknown>).keyword ?? k)
+                )
               : typeof v.tags === "string"
               ? (v.tags as string).split(",").map((s) => s.trim()).filter(Boolean)
               : undefined,
