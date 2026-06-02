@@ -128,7 +128,7 @@ export default function HirerDashboard() {
             isActive: Boolean(v.isActive ?? v.is_active ?? true),
             createdAt: String(v.createdAt ?? v.created_at ?? new Date().toISOString()),
             updatedAt: String(v.updatedAt ?? v.updated_at ?? new Date().toISOString()),
-            // Map keywords — handle string[] or { keyword: string }[] from backend
+            // Map keywords 
             keywords: Array.isArray(v.keywords)
               ? (v.keywords as unknown[]).map((k) =>
                   typeof k === "string"
