@@ -177,7 +177,7 @@ export default function HirerDashboard() {
     async function fetchFavourites() {
       const token = localStorage.getItem("vv_token");
       try {
-        const res = await fetch("/api/favourites", {
+        const res = await fetch("/api/favourite", {
           headers: token ? { Authorization: `Bearer ${token}` } : {},
         });
         if (res.ok) {
@@ -448,19 +448,19 @@ export default function HirerDashboard() {
     try {
       if (isRemoving) {
         // Remove favourite
-        await fetch(`/api/favourites/${venueId}`, {
+        await fetch(`/api/favourite/${venueId}`, {
           method: "DELETE",
           headers: token ? { Authorization: `Bearer ${token}` } : {},
         });
       } else {
         // Add favourite
-        await fetch("/api/favourites", {
+        await fetch("/api/favourite", {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
             ...(token ? { Authorization: `Bearer ${token}` } : {}),
           },
-          body: JSON.stringify({ venueId }),
+          body: JSON.stringify({ venueId, rankOrder: favouriteVenueIds.length + 1 }),
         });
       }
       // Local fallback
