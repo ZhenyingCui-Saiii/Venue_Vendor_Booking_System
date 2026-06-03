@@ -19,7 +19,6 @@ export async function requireAuth(
   try {
     const token = authHeader.replace("Bearer ", "");
     tokenUser = verifyToken(token);
-    next();
   } catch {
     return res.status(401).json({ message: "Invalid or expired token" });
   }
