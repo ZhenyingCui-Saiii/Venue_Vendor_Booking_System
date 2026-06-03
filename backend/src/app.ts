@@ -16,6 +16,8 @@ app.use(cors());
 app.use(express.json());
 app.use("/api/auth", authRoutes);
 app.use("/api/booking", bookingRoutes);
+app.use("/api/hirer-ratings", hirerRatingRoutes);
+app.use("/api/venue-reviews", venueReviewRoutes);
 app.use("/api/compliance", complianceRoutes);
 app.use("/api/favourite", favouriteRoutes);
 app.use("/api/user", userRoutes);
