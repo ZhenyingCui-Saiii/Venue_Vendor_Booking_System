@@ -3,8 +3,9 @@ import {
   CreateDateColumn,
   Entity,
   JoinColumn,
-  ManyToOne,
+  OneToOne,
   PrimaryGeneratedColumn,
+  UpdateDateColumn,
 } from "typeorm";
 import { Booking } from "./Booking";
 
@@ -13,7 +14,10 @@ export class VendorComment {
   @PrimaryGeneratedColumn({ name: "comment_id", type: "int" })
   id: number;
 
-  @ManyToOne(() => Booking, { nullable: false })
+  @OneToOne(() => Booking, {
+    nullable: false,
+    onDelete: "CASCADE",
+  })
   @JoinColumn({ name: "booking_id" })
   booking: Booking;
 
@@ -22,4 +26,7 @@ export class VendorComment {
 
   @CreateDateColumn({ name: "created_at", type: "datetime2", nullable: false })
   createdAt: Date;
+
+  @UpdateDateColumn({ name: "updated_at", type: "datetime2", nullable: false })
+  updatedAt: Date;
 }

@@ -5,11 +5,13 @@ import {
   Entity,
   JoinColumn,
   ManyToOne,
+  OneToOne,
   PrimaryGeneratedColumn,
   UpdateDateColumn,
 } from "typeorm";
 import { Venue } from "./Venue";
 import { User } from "./User";
+import { VendorComment } from "./VendorComment";
 
 export type BookingStatus =
   | "pending"
@@ -66,6 +68,9 @@ export class Booking {
     nullable: true,
   })
   hirerNote: string | null;
+
+  @OneToOne(() => VendorComment, (vendorComment) => vendorComment.booking)
+  vendorComment: VendorComment | null;
 
   @Column({
     name: "total_price",
