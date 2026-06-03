@@ -86,7 +86,7 @@ export class VenueController {
 
       if (!venueWithKeywords) {
         return res
-          .status(404)
+          .status(500)
           .json({ message: "Venue not found after saving" });
       }
 
@@ -158,7 +158,7 @@ export class VenueController {
 
       if (!venueWithKeywords) {
         return res
-          .status(404)
+          .status(500)
           .json({ message: "Venue not found after saving" });
       }
 
