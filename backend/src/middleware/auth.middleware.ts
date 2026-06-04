@@ -1,5 +1,5 @@
 import { NextFunction, Request, Response } from "express";
-import { verifyToken } from "../utils/jwt";
+import { verifyToken } from "../utils/jwt.util";
 import { AppDataSource } from "../data-source";
 import { User } from "../entities/User";
 
