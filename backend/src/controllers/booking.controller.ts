@@ -11,13 +11,13 @@ import { CreateVendorCommentDTO } from "../dtos/create-vendor-comment.dto";
 
 import { AppDataSource } from "../data-source";
 
-import { parsePositiveId } from "../utils/id";
+import { parsePositiveId } from "../utils/id.util";
 import {
   calculatePrice,
   toSafeBooking,
   toSafeVendorComment,
   LATE_BOOKING_CANCELLATION,
-} from "../utils/booking";
+} from "../utils/booking.util";
 import { LessThan, MoreThan } from "typeorm";
 
 export class BookingController {

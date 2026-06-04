@@ -2,9 +2,9 @@ import { NextFunction, Request, Response } from "express";
 import { AppDataSource } from "../data-source";
 import { CreateUserDTO } from "../dtos/create-user.dto";
 import { User } from "../entities/User";
-import { generateToken } from "../utils/jwt";
-import { hashPassword, verifyPassword } from "../utils/password";
-import { toSafeUser } from "../utils/user";
+import { generateToken } from "../utils/jwt.util";
+import { hashPassword, verifyPassword } from "../utils/password.util";
+import { toSafeUser } from "../utils/user.util";
 
 export class AuthController {
   private userRepo = AppDataSource.getRepository(User);

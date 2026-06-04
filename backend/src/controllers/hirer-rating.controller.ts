@@ -3,8 +3,8 @@ import { CreateHirerRatingDTO } from "../dtos/create-hirer-rating.dto";
 import { HirerRating } from "../entities/HirerRating";
 import { AppDataSource } from "../data-source";
 import { Booking } from "../entities/Booking";
-import { toSafeHirerRating } from "../utils/hirer-rating";
-import { parsePositiveId } from "../utils/id";
+import { toSafeHirerRating } from "../utils/hirer-rating.util";
+import { parsePositiveId } from "../utils/id.util";
 
 export class HirerRatingController {
   private hirerRatingRepo = AppDataSource.getRepository(HirerRating);

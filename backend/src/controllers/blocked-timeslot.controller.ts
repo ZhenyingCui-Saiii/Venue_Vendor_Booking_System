@@ -5,10 +5,10 @@ import { CreateBlockedTimeslotDTO } from "../dtos/create-blocked-timeslot.dto";
 import { BlockedTimeslot } from "../entities/BlockedTimeslot";
 import { Booking } from "../entities/Booking";
 import { Venue } from "../entities/Venue";
-import { parsePositiveId } from "../utils/id";
-import { ownsVenue } from "../utils/venue";
-import { toSafeBlockedTimeslot } from "../utils/blocked-timeslot";
-import { getUnavailableVenueTimeslots } from "../utils/availability";
+import { parsePositiveId } from "../utils/id.util";
+import { ownsVenue } from "../utils/venue.util";
+import { toSafeBlockedTimeslot } from "../utils/blocked-timeslot.util";
+import { getUnavailableVenueTimeslots } from "../utils/availability.util";
 
 export class BlockedTimeslotController {
   private blockedTimeslotRepo = AppDataSource.getRepository(BlockedTimeslot);

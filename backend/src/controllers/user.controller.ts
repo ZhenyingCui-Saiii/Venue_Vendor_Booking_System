@@ -1,7 +1,7 @@
 import { NextFunction, Request, Response } from "express";
 import { User } from "../entities/User";
 import { AppDataSource } from "../data-source";
-import { toSafeUser } from "../utils/user";
+import { toSafeUser } from "../utils/user.util";
 
 export class UserController {
   private userRepo = AppDataSource.getRepository(User);

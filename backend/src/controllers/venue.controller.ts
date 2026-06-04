@@ -3,9 +3,9 @@ import { Venue } from "../entities/Venue";
 import { CreateVenueDTO } from "../dtos/create-venue.dto";
 import { VenueKeyword } from "../entities/VenueKeyword";
 import { AppDataSource } from "../data-source";
-import { normalizeKeywords } from "../utils/keywords";
-import { ownsVenue, toSafeVenue } from "../utils/venue";
-import { parsePositiveId } from "../utils/id";
+import { normalizeKeywords } from "../utils/keywords.util";
+import { ownsVenue, toSafeVenue } from "../utils/venue.util";
+import { parsePositiveId } from "../utils/id.util";
 
 export class VenueController {
   private venueRepo = AppDataSource.getRepository(Venue);

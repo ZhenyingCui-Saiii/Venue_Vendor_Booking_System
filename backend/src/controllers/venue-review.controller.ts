@@ -1,8 +1,8 @@
 import { NextFunction, Request, Response } from "express";
 import { AppDataSource } from "../data-source";
 import { Booking } from "../entities/Booking";
-import { toSafeVenueReview } from "../utils/venue-review";
-import { parsePositiveId } from "../utils/id";
+import { toSafeVenueReview } from "../utils/venue-review.util";
+import { parsePositiveId } from "../utils/id.util";
 import { CreateVenueReviewDTO } from "../dtos/create-venue-review.dto";
 import { VenueReview } from "../entities/VenueReview";
 import { Venue } from "../entities/Venue";
