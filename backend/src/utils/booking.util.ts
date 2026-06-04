@@ -1,7 +1,7 @@
 import { Booking } from "../entities/Booking";
 import { VendorComment } from "../entities/VendorComment";
-import { toSafeUser } from "./user";
-import { toSafeVenue } from "./venue";
+import { toSafeUser } from "./user.util";
+import { toSafeVenue } from "./venue.util";
 
 export function toSafeBooking(booking: Booking) {
   return {
