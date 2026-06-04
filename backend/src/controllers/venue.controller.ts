@@ -1,4 +1,4 @@
-import { Request, Response } from "express";
+import { NextFunction, Request, Response } from "express";
 import { Venue } from "../entities/Venue";
 import { CreateVenueDTO } from "../dtos/create-venue.dto";
 import { VenueKeyword } from "../entities/VenueKeyword";
@@ -11,44 +11,60 @@ export class VenueController {
   private venueRepo = AppDataSource.getRepository(Venue);
   private keywordRepo = AppDataSource.getRepository(VenueKeyword);
 
-  getAll = async (req: Request, res: Response) => {
-    const venues = await this.venueRepo.find({
-      where: { isActive: true },
-      relations: {
-        keywords: true,
-        vendor: true,
-      },
-    });
+  getAll = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const venues = await this.venueRepo.find({
+        where: { isActive: true },
+        relations: {
+          keywords: true,
+          vendor: true,
+        },
+      });
 
-    res.json(venues.map(toSafeVenue));
+      return res.json(venues.map(toSafeVenue));
+    } catch (error) {
+      return next(error);
+    }
   };
 
-  getOne = async (req: Request<{ id: string }>, res: Response) => {
+  getOne = async (
+    req: Request<{ id: string }>,
+    res: Response,
+    next: NextFunction,
+  ) => {
     const venueId = parsePositiveId(req.params.id);
 
     if (!venueId) {
       return res.status(400).json({ message: "Invalid venue ID" });
     }
 
-    const venue = await this.venueRepo.findOne({
-      where: {
-        isActive: true,
-        id: venueId,
-      },
-      relations: {
-        keywords: true,
-        vendor: true,
-      },
-    });
+    try {
+      const venue = await this.venueRepo.findOne({
+        where: {
+          isActive: true,
+          id: venueId,
+        },
+        relations: {
+          keywords: true,
+          vendor: true,
+        },
+      });
 
-    if (!venue) {
-      return res.status(404).json({ message: "Venue not found" });
+      if (!venue) {
+        return res.status(404).json({ message: "Venue not found" });
+      }
+
+      return res.json(toSafeVenue(venue));
+    } catch (error) {
+      return next(error);
     }
-
-    res.json(toSafeVenue(venue));
   };
 
-  create = async (req: Request<{}, {}, CreateVenueDTO>, res: Response) => {
+  create = async (
+    req: Request<{}, {}, CreateVenueDTO>,
+    res: Response,
+    next: NextFunction,
+  ) => {
     if (!req.user) {
       return res.status(401).json({ message: "Authentication required" });
     } else if (req.user.role !== "vendor") {
@@ -92,11 +108,15 @@ export class VenueController {
 
       return res.status(201).json(toSafeVenue(venueWithKeywords));
     } catch (error) {
-      return res.status(500).json({ message: "Error saving venue", error });
+      return next(error);
     }
   };
 
-  update = async (req: Request<{ id: string }>, res: Response) => {
+  update = async (
+    req: Request<{ id: string }>,
+    res: Response,
+    next: NextFunction,
+  ) => {
     if (!req.user) {
       return res.status(401).json({ message: "Authentication required" });
     } else if (req.user.role !== "vendor") {
@@ -109,28 +129,28 @@ export class VenueController {
       return res.status(400).json({ message: "Invalid venue ID" });
     }
 
-    let venue = await this.venueRepo.findOne({
-      where: { id: venueId },
-      relations: {
-        keywords: true,
-        vendor: true,
-      },
-    });
-
-    if (!venue) {
-      return res.status(404).json({ message: "Venue not found" });
-    }
-
-    // Check if current user is owner of venue
-    if (!ownsVenue(venue, req.user)) {
-      return res.status(403).json({ message: "Forbidden" });
-    }
-
-    const { keywords, ...venueData } = req.body;
-
-    this.venueRepo.merge(venue, venueData);
-
     try {
+      let venue = await this.venueRepo.findOne({
+        where: { id: venueId },
+        relations: {
+          keywords: true,
+          vendor: true,
+        },
+      });
+
+      if (!venue) {
+        return res.status(404).json({ message: "Venue not found" });
+      }
+
+      // Check if current user is owner of venue
+      if (!ownsVenue(venue, req.user)) {
+        return res.status(403).json({ message: "Forbidden" });
+      }
+
+      const { keywords, ...venueData } = req.body;
+
+      this.venueRepo.merge(venue, venueData);
+
       const savedVenue = await this.venueRepo.save(venue);
 
       if (keywords !== undefined) {
@@ -164,7 +184,7 @@ export class VenueController {
 
       return res.status(200).json(toSafeVenue(venueWithKeywords));
     } catch (error) {
-      return res.status(500).json({ message: "Error saving venue", error });
+      return next(error);
     }
   };
 
@@ -174,7 +194,11 @@ export class VenueController {
    * @param res - Express response object
    * @returns 204 status on success, 401 if not authenticated, 403 if venue not owned by current user, 404 if venue not found, 500 if deactivating/updating venue fails
    */
-  deactivate = async (req: Request<{ id: string }>, res: Response) => {
+  deactivate = async (
+    req: Request<{ id: string }>,
+    res: Response,
+    next: NextFunction,
+  ) => {
     if (!req.user) {
       return res.status(401).json({ message: "Authentication required" });
     } else if (req.user.role !== "vendor") {
@@ -188,34 +212,32 @@ export class VenueController {
       return res.status(400).json({ message: "Invalid venue ID" });
     }
 
-    const venue = await this.venueRepo.findOne({
-      where: { id: venueId },
-      relations: { vendor: true },
-    });
-
-    /** Check if the venue exists, if not, return a 404 error */
-    if (!venue) {
-      return res.status(404).json({ message: "Venue not found" });
-    }
-
-    // Check if current user is owner of venue
-    if (!ownsVenue(venue, req.user)) {
-      return res.status(403).json({ message: "Forbidden" });
-    }
-
-    // Deactivate venue
-    venue.isActive = false;
-
-    // Save deactivated venue to database
     try {
-      await this.venueRepo.save(venue);
-    } catch (error) {
-      return res
-        .status(500)
-        .json({ message: "Error deactivating venue", error });
-    }
+      const venue = await this.venueRepo.findOne({
+        where: { id: venueId },
+        relations: { vendor: true },
+      });
 
-    /** Return a 204 status on success */
-    res.status(204).send();
+      /** Check if the venue exists, if not, return a 404 error */
+      if (!venue) {
+        return res.status(404).json({ message: "Venue not found" });
+      }
+
+      // Check if current user is owner of venue
+      if (!ownsVenue(venue, req.user)) {
+        return res.status(403).json({ message: "Forbidden" });
+      }
+
+      // Deactivate venue
+      venue.isActive = false;
+
+      // Save deactivated venue to database
+      await this.venueRepo.save(venue);
+
+      /** Return a 204 status on success */
+      return res.status(204).send();
+    } catch (error) {
+      return next(error);
+    }
   };
 }

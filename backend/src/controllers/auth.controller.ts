@@ -44,7 +44,7 @@ export class AuthController {
         user: toSafeUser(savedUser),
       });
     } catch (error) {
-      next(error);
+      return next(error);
     }
   };
 
@@ -77,7 +77,7 @@ export class AuthController {
         user: toSafeUser(user),
       });
     } catch (error) {
-      next(error);
+      return next(error);
     }
   };
 
@@ -97,7 +97,7 @@ export class AuthController {
 
       return res.json(toSafeUser(user));
     } catch (error) {
-      next(error);
+      return next(error);
     }
   };
 

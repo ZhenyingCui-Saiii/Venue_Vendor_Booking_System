@@ -1,17 +1,78 @@
-import { Request, Response } from "express";
+import { NextFunction, Request, Response } from "express";
+import { AppDataSource } from "../data-source";
+import { Booking } from "../entities/Booking";
+import { toSafeVenueReview } from "../utils/venue-review";
+import { parsePositiveId } from "../utils/id";
 import { CreateVenueReviewDTO } from "../dtos/create-venue-review.dto";
 import { VenueReview } from "../entities/VenueReview";
 
 export class VenueReviewController {
-  getAll = async(req: Request, res: Response) => {
+  private venueReviewRepo = AppDataSource.getRepository(VenueReview);
+  private bookingRepo = AppDataSource.getRepository(Booking);
 
-  }
+  create = async (
+    req: Request<{ bookingId: string }, {}, CreateVenueReviewDTO>,
+    res: Response,
+    next: NextFunction,
+  ) => {
+    if (!req.user) {
+      return res.status(401).json({ message: "Authentication required" });
+    } else if (req.user.role !== "hirer") {
+      return res.status(403).json({ message: "Forbidden" });
+    }
 
-  getOne = async(req: Request, res: Response) => {
+    const bookingId = parsePositiveId(req.params.bookingId);
 
-  }
+    if (!bookingId) {
+      return res.status(400).json({ message: "Invalid booking ID" });
+    }
 
-  create = async(req: Request, res: Response) => {
-    
-  }
+    try {
+      const booking = await this.bookingRepo.findOne({
+        where: {
+          id: bookingId,
+          hirer: { id: req.user.id },
+        },
+        relations: {
+          venueReview: true,
+        },
+      });
+
+      if (!booking) {
+        return res.status(404).json({ message: "Booking not found" });
+      }
+
+      if (booking.status !== "confirmed") {
+        return res
+          .status(409)
+          .json({ message: "Only confirmed completed bookings can be rated" });
+      }
+
+      const currentDate = new Date();
+      if (booking.endAt.getTime() > currentDate.getTime()) {
+        return res
+          .status(409)
+          .json({ message: "Cannot rate venue before event ended" });
+      }
+
+      const { rating, comment } = req.body;
+
+      const alreadyExisted = Boolean(booking.venueReview);
+
+      const venueReview =
+        booking.venueReview ??
+        this.venueReviewRepo.create({ booking: booking });
+
+      venueReview.rating = rating;
+      venueReview.comment = comment ?? null;
+
+      const savedVenueReview = await this.venueReviewRepo.save(venueReview);
+
+      return res
+        .status(alreadyExisted ? 200 : 201)
+        .json(toSafeVenueReview(savedVenueReview));
+    } catch (error) {
+      return next(error);
+    }
+  };
 }
