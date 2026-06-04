@@ -13,7 +13,6 @@ import { User } from "./User";
 @Entity()
 @Unique(["hirer", "documentType"])
 @Check("CHK_compliance_size_positive", "size_bytes > 0")
-@Check("CHK_compliance_score_range", "score BETWEEN 0 AND 100")
 export class ComplianceDocument {
   @PrimaryGeneratedColumn({ name: "document_id", type: "int" })
   id: number;
