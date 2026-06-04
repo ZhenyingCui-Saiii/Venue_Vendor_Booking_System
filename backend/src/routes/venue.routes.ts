@@ -50,4 +50,7 @@ router.delete(
   blockedTimeslotController.delete,
 );
 
+// Reviews after confirmed booking
+router.get("/:venueId/reviews", venueReviewController.getAllForVenue);
+
 export default router;

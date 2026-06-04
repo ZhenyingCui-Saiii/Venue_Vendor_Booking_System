@@ -5,10 +5,12 @@ import { toSafeVenueReview } from "../utils/venue-review";
 import { parsePositiveId } from "../utils/id";
 import { CreateVenueReviewDTO } from "../dtos/create-venue-review.dto";
 import { VenueReview } from "../entities/VenueReview";
+import { Venue } from "../entities/Venue";
 
 export class VenueReviewController {
   private venueReviewRepo = AppDataSource.getRepository(VenueReview);
   private bookingRepo = AppDataSource.getRepository(Booking);
+  private venueRepo = AppDataSource.getRepository(Venue);
 
   create = async (
     req: Request<{ bookingId: string }, {}, CreateVenueReviewDTO>,
@@ -71,6 +73,41 @@ export class VenueReviewController {
       return res
         .status(alreadyExisted ? 200 : 201)
         .json(toSafeVenueReview(savedVenueReview));
+    } catch (error) {
+      return next(error);
+    }
+  };
+
+  getAllForVenue = async (
+    req: Request<{ venueId: string }>,
+    res: Response,
+    next: NextFunction,
+  ) => {
+    const venueId = parsePositiveId(req.params.venueId);
+
+    if (!venueId) {
+      return res.status(409).json({ message: "Invalid venue ID" });
+    }
+
+    try {
+      const venue = await this.venueRepo.findOne({
+        where: {
+          id: venueId,
+          isActive: true,
+        },
+      });
+
+      if (!venue) {
+        return res.status(404).json({ message: "Venue not found" });
+      }
+
+      const reviews = await this.venueReviewRepo.find({
+        where: { booking: { venue: { id: venueId } } },
+        relations: { booking: { venue: true } },
+        order: { createdAt: "ASC" },
+      });
+
+      return res.status(200).json(reviews.map(toSafeVenueReview));
     } catch (error) {
       return next(error);
     }
