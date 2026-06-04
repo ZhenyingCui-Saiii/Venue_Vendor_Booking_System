@@ -43,8 +43,8 @@ export async function requireAuth(
       role: user.role,
     };
 
-    next();
+    return next();
   } catch (error) {
-    next(error);
+    return next(error);
   }
 }

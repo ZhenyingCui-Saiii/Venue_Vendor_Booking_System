@@ -10,6 +10,6 @@ export function requireRole(...roles: Array<"hirer" | "vendor" | "admin">) {
             return res.status(403).json({ message: "Forbidden" });
         }
 
-        next();
+        return next();
     };
 }
