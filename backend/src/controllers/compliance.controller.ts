@@ -3,10 +3,9 @@ import { ComplianceDocument } from "../entities/ComplianceDocument";
 import { CreateComplianceDocumentDTO } from "../dtos/create-compliance-document.dto";
 import { AppDataSource } from "../data-source";
 import {
+  calculateComplianceScore,
   toSafeComplianceDocument,
-  validateDocumentType,
 } from "../utils/compliance.util";
-import { User } from "../entities/User";
 import { parsePositiveId } from "../utils/id.util";
 
 export class ComplianceController {
@@ -28,16 +27,20 @@ export class ComplianceController {
         },
       );
 
+      const complianceScore = calculateComplianceScore(complianceDocuments);
+
+      const safeDocs = complianceDocuments.map(toSafeComplianceDocument);
+
       return res
-        .status(201)
-        .json(complianceDocuments.map(toSafeComplianceDocument));
+        .status(200)
+        .json({ complianceScore, safeDocs });
     } catch (error) {
       return next(error);
     }
   };
 
   upload = async (
-    req: Request<{ file: File }, {}, CreateComplianceDocumentDTO>,
+    req: Request<{}, Express.Multer.File, CreateComplianceDocumentDTO>,
     res: Response,
     next: NextFunction,
   ) => {
@@ -47,31 +50,35 @@ export class ComplianceController {
       return res.status(403).json({ message: "Forbidden" });
     }
 
-    const validatedDoc = validateDocumentType(req.params.file);
+    const file = req.file;
+    
+    if (!file) {
+      return res.status(400).json({ message: "Valid file required" });
+    }
 
     try {
       let complianceDoc = await this.complianceDocumentsRepository.findOne({
-        where: { documentType: validatedDoc.documentType },
+        where: {
+          hirer: { id: req.user.id },
+          documentType: req.body.documentType,
+        },
+        relations: { hirer: true },
       });
 
       const alreadyExisted = Boolean(complianceDoc);
 
-      if (alreadyExisted) {
-        complianceDoc!.fileData = await req.params.file.arrayBuffer();
-        complianceDoc!.fileName = req.params.file.name;
-        complianceDoc!.mimeType = req.params.file.type;
-        complianceDoc!.sizeBytes = req.params.file.size;
-        complianceDoc!.uploadedAt = new Date();
-      } else {
-        complianceDoc = this.complianceDocumentsRepository.create({
-          hirer: req.user,
-          documentType: validatedDoc.documentType,
-          fileName: req.params.file.name,
-          mimeType: req.params.file.type,
-          sizeBytes: req.params.file.size,
-          fileData: req.params.file.arrayBuffer(),
-        });
-      }
+      complianceDoc ??= this.complianceDocumentsRepository.create({
+        hirer: { id: req.user.id },
+        documentType: req.body.documentType,
+      });
+
+      Object.assign(complianceDoc, {
+        fileName: file.originalname,
+        mimeType: file.mimetype,
+        sizeBytes: file.size,
+        fileData: file.buffer,
+        uploadedAt: new Date(),
+      });
 
       const savedComplianceDoc =
         await this.complianceDocumentsRepository.save(complianceDoc);
@@ -80,7 +87,7 @@ export class ComplianceController {
         return res.status(500).json({ message: "Error saving compliance doc" });
       }
 
-      return res.status(alreadyExisted ? 200 : 201).json(savedComplianceDoc);
+      return res.status(alreadyExisted ? 200 : 201).json(toSafeComplianceDocument(savedComplianceDoc));
     } catch (error) {
       return next(error);
     }
@@ -105,7 +112,11 @@ export class ComplianceController {
 
     try {
       const complianceDoc = await this.complianceDocumentsRepository.findOne({
-        where: { id: documentId },
+        where: { 
+          hirer: { id: req.user.id },
+          id: documentId, 
+        },
+        relations: { hirer: true },
       });
 
       if (!complianceDoc) {

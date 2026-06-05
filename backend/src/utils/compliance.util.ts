@@ -34,8 +34,3 @@ export function toSafeComplianceDocument(doc: ComplianceDocument) {
     uploadedAt: doc.uploadedAt,
   }
 }
-
-export function validateDocumentType(doc: File): ComplianceDocument {
-  //TODO
-  return new ComplianceDocument();
-}
