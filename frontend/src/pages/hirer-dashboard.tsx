@@ -471,18 +471,30 @@ export default function HirerDashboard() {
 
   // Reorders favourites
   const reorderFavourites = async (reordered: Venue[]) => {
+    const currentFavouriteIds = favouriteVenueIds;
+
     setFavouriteVenueIds(reordered.map((venue: Venue) => venue.id));
     
     const token = localStorage.getItem("vv_token");
 
-    await fetch("/api/favourites/order", {
-      method: "PUT",
-      headers: {
-        "Content-Type": "application/json",
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      },
-      body: JSON.stringify({ venueIds: reordered.map((venue) => venue.id) }),
-    });
+    try {
+      const result = await fetch("/api/favourites/order", {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify({ venueIds: reordered.map((venue) => venue.id) }),
+      });
+
+      if (!result.ok) {
+        alert(`Reordering venues failed ${result.status}: ${result.statusText}`);
+        setFavouriteVenueIds(currentFavouriteIds);
+      }
+    } catch (error) {
+      setFavouriteVenueIds(currentFavouriteIds);
+      alert("Error fetching favourites from server");
+    }
   };
 
   // Send booking
