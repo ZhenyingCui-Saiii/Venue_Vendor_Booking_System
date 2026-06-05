@@ -1,11 +1,7 @@
 import { REQUIRED_COMPLIANCE_DOCUMENT_TYPES } from "../config/compliance.config";
 import { ComplianceDocument } from "../entities/ComplianceDocument";
 
-export function calculateComplianceScore(complianceDocuments: (ComplianceDocument | null)[]) {
-  if (complianceDocuments === null) {
-    return 0;
-  }
-  
+export function calculateComplianceScore(complianceDocuments: ComplianceDocument[]) {
   const requiredDocTypes = REQUIRED_COMPLIANCE_DOCUMENT_TYPES;
 
   if (requiredDocTypes.length <= 0) {
@@ -13,7 +9,7 @@ export function calculateComplianceScore(complianceDocuments: (ComplianceDocumen
   }
 
   const uploadedDocumentTypes = new Set(
-    complianceDocuments.map((doc) => doc!.documentType),
+    complianceDocuments.map((doc) => doc.documentType),
   );
 
   const numUploadedRequiredDocs = requiredDocTypes.filter((requiredType) =>
