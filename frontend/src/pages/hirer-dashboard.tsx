@@ -958,7 +958,7 @@ function ProfileSection({
 
       if (token) {
         try {
-          const res = await fetch("/api/users/me", {
+          const res = await fetch("/api/user/me", {
             headers: { Authorization: `Bearer ${token}` },
           });
           if (res.ok) {
@@ -1030,7 +1030,7 @@ function ProfileSection({
 
     if (token) {
       try {
-        const res = await fetch("/api/users/me", {
+        const res = await fetch("/api/user/me", {
           method: "PUT",
           headers: {
             "Content-Type": "application/json",

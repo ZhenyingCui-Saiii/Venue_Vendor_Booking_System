@@ -10,11 +10,15 @@ export class HttpError extends Error {
 }
 
 export function errorMiddleware(
-    error: Error,
+    error: unknown,
     _req: Request,
     res: Response,
     next: NextFunction,
 ) {
+    if (res.headersSent) {
+        return next(error);
+    }
+
     if (error instanceof HttpError) {
         return res.status(error.statusCode).json({
             message: error.message,

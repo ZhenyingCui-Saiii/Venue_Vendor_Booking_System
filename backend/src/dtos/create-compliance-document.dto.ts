@@ -1,28 +1,15 @@
 import {
-  IsInt,
+  IsIn,
   IsNotEmpty,
   IsString,
   MaxLength,
-  Min,
 } from "class-validator";
+import { ALL_COMPLIANCE_DOCUMENT_TYPES } from "../config/compliance.config";
 
 export class CreateComplianceDocumentDTO {
   @IsString()
   @IsNotEmpty()
   @MaxLength(50)
+  @IsIn([...ALL_COMPLIANCE_DOCUMENT_TYPES])
   documentType: string;
-
-  @IsString()
-  @IsNotEmpty()
-  @MaxLength(255)
-  fileName: string;
-
-  @IsString()
-  @IsNotEmpty()
-  @MaxLength(100)
-  mimeType: string;
-
-  @IsInt()
-  @Min(1)
-  sizeBytes: number;
 }

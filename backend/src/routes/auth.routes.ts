@@ -10,7 +10,7 @@ const authController = new AuthController();
 
 router.post("/register", validateDto(CreateUserDTO), authController.register);
 router.post("/sign-in", validateDto(SignInDTO), authController.signIn);
-router.get("/me", requireAuth, authController.me)
+router.get("/me", requireAuth, authController.me);
 router.post("/sign-out", requireAuth, authController.signOut);
 
 export default router;

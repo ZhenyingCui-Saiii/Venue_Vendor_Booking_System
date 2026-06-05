@@ -1,4 +1,5 @@
 import {
+  IsNotEmpty,
   IsOptional,
   IsPhoneNumber,
   IsString,
@@ -7,6 +8,18 @@ import {
 } from "class-validator";
 
 export class UpdateUserDTO {
+  @IsOptional()
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(50)
+  firstName?: string;
+
+  @IsOptional()
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(50)
+  lastName?: string;
+
   @IsOptional()
   @IsString()
   @MaxLength(20)

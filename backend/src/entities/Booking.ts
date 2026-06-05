@@ -5,11 +5,15 @@ import {
   Entity,
   JoinColumn,
   ManyToOne,
+  OneToOne,
   PrimaryGeneratedColumn,
   UpdateDateColumn,
 } from "typeorm";
 import { Venue } from "./Venue";
 import { User } from "./User";
+import { VendorComment } from "./VendorComment";
+import { HirerRating } from "./HirerRating";
+import { VenueReview } from "./VenueReview";
 
 export type BookingStatus =
   | "pending"
@@ -67,6 +71,9 @@ export class Booking {
   })
   hirerNote: string | null;
 
+  @OneToOne(() => VendorComment, (vendorComment) => vendorComment.booking)
+  vendorComment: VendorComment | null;
+
   @Column({
     name: "total_price",
     type: "decimal",
@@ -90,4 +97,10 @@ export class Booking {
 
   @UpdateDateColumn({ name: "updated_at", type: "datetime2", nullable: false })
   updatedAt: Date;
+
+  @OneToOne(() => HirerRating, (rating) => rating.booking)
+  hirerRating: HirerRating | null;
+
+  @OneToOne(() => VenueReview, (review) => review.booking)
+  venueReview: VenueReview | null;
 }

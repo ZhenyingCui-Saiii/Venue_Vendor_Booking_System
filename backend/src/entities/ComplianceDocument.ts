@@ -6,12 +6,13 @@ import {
   JoinColumn,
   ManyToOne,
   PrimaryGeneratedColumn,
+  Unique,
 } from "typeorm";
 import { User } from "./User";
 
 @Entity()
+@Unique(["hirer", "documentType"])
 @Check("CHK_compliance_size_positive", "size_bytes > 0")
-@Check("CHK_compliance_score_range", "score BETWEEN 0 AND 100")
 export class ComplianceDocument {
   @PrimaryGeneratedColumn({ name: "document_id", type: "int" })
   id: number;
@@ -44,15 +45,6 @@ export class ComplianceDocument {
     nullable: false,
   })
   fileData: Buffer;
-
-  @Column({ type: "int", nullable: false })
-  score: number;
-
-  @Column({ type: "bit", nullable: false, default: 0 })
-  required: boolean;
-
-  @Column({ type: "bit", nullable: false, default: 0 })
-  verified: boolean;
 
   @CreateDateColumn({ name: "uploaded_at", type: "datetime2", nullable: false })
   uploadedAt: Date;

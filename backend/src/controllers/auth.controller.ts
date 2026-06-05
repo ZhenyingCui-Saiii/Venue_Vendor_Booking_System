@@ -2,24 +2,9 @@ import { NextFunction, Request, Response } from "express";
 import { AppDataSource } from "../data-source";
 import { CreateUserDTO } from "../dtos/create-user.dto";
 import { User } from "../entities/User";
-import { generateToken } from "../utils/jwt";
-import { hashPassword, verifyPassword } from "../utils/password";
-
-function toSafeUser(user: User) {
-  return {
-    id: user.id,
-    firstName: user.firstName,
-    lastName: user.lastName,
-    email: user.email,
-    phone: user.phone,
-    role: user.role,
-    avatarUrl: user.avatarUrl,
-    bio: user.bio,
-    createdAt: user.createdAt,
-    updatedAt: user.updatedAt,
-    isActive: user.isActive,
-  };
-}
+import { generateToken } from "../utils/jwt.util";
+import { hashPassword, verifyPassword } from "../utils/password.util";
+import { toSafeUser } from "../utils/user.util";
 
 export class AuthController {
   private userRepo = AppDataSource.getRepository(User);
@@ -59,7 +44,7 @@ export class AuthController {
         user: toSafeUser(savedUser),
       });
     } catch (error) {
-      next(error);
+      return next(error);
     }
   };
 
@@ -92,7 +77,7 @@ export class AuthController {
         user: toSafeUser(user),
       });
     } catch (error) {
-      next(error);
+      return next(error);
     }
   };
 
@@ -112,7 +97,7 @@ export class AuthController {
 
       return res.json(toSafeUser(user));
     } catch (error) {
-      next(error);
+      return next(error);
     }
   };
 

@@ -7,18 +7,16 @@ import bookingRoutes from "./routes/booking.routes";
 import complianceRoutes from "./routes/compliance.routes";
 import favouriteRoutes from "./routes/favourite.routes";
 import userRoutes from "./routes/user.routes";
-import vendorRoutes from "./routes/vendor.routes";
 import venueRoutes from "./routes/venue.routes";
 import { errorMiddleware } from "./middleware/error.middleware";
 
 app.use(cors());
 app.use(express.json());
 app.use("/api/auth", authRoutes);
-app.use("/api/booking", bookingRoutes);
-app.use("/api/compliance", complianceRoutes);
-app.use("/api/favourite", favouriteRoutes);
-app.use("/api/user", userRoutes);
-app.use("/api/vendor", vendorRoutes);
-app.use("/api/venue", venueRoutes);
+app.use("/api/bookings", bookingRoutes);
+app.use("/api/compliance-documents", complianceRoutes);
+app.use("/api/favourites", favouriteRoutes);
+app.use("/api/users", userRoutes);
+app.use("/api/venues", venueRoutes);
 
 app.use(errorMiddleware);
