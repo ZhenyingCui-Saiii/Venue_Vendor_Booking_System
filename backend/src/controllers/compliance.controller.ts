@@ -38,7 +38,7 @@ export class ComplianceController {
   };
 
   upload = async (
-    req: Request<{}, Express.Multer.File, CreateComplianceDocumentDTO>,
+    req: Request<{}, {}, CreateComplianceDocumentDTO>,
     res: Response,
     next: NextFunction,
   ) => {
@@ -107,7 +107,7 @@ export class ComplianceController {
     const documentId = parsePositiveId(req.params.documentId);
 
     if (!documentId) {
-      return res.status(409).json({ message: "Invalid document ID" });
+      return res.status(400).json({ message: "Invalid document ID" });
     }
 
     try {
@@ -125,7 +125,7 @@ export class ComplianceController {
           .json({ message: "Compliance document not found" });
       }
 
-      await this.complianceDocumentsRepository.delete(complianceDoc);
+      await this.complianceDocumentsRepository.remove(complianceDoc);
 
       return res.status(200).json({ message: "Compliance document deleted" });
     } catch (error) {
