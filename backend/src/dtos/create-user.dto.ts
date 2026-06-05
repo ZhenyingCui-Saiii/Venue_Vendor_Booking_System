@@ -38,7 +38,7 @@ export class CreateUserDTO {
   @IsOptional()
   @IsString()
   @MaxLength(20)
-  @IsPhoneNumber()
+  @IsPhoneNumber("AU")
   phone?: string;
 
   @IsString()

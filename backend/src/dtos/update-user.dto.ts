@@ -23,7 +23,7 @@ export class UpdateUserDTO {
   @IsOptional()
   @IsString()
   @MaxLength(20)
-  @IsPhoneNumber()
+  @IsPhoneNumber("AU")
   phone?: string;
 
   @IsOptional()
