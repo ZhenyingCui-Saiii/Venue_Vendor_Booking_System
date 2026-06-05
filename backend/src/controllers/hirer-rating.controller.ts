@@ -60,8 +60,9 @@ export class HirerRatingController {
       const alreadyExisted = Boolean(booking.hirerRating);
 
       const hirerRating =
-        booking.hirerRating ?? this.hirerRatingRepo.create({ booking });
+        booking.hirerRating ?? this.hirerRatingRepo.create();
 
+      hirerRating.booking = booking;
       hirerRating.rating = rating;
       hirerRating.comment = comment ?? null;
 

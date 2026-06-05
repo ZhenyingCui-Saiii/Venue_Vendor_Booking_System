@@ -63,8 +63,9 @@ export class VenueReviewController {
 
       const venueReview =
         booking.venueReview ??
-        this.venueReviewRepo.create({ booking: booking });
+        this.venueReviewRepo.create();
 
+      venueReview.booking = booking;
       venueReview.rating = rating;
       venueReview.comment = comment ?? null;
 
@@ -86,7 +87,7 @@ export class VenueReviewController {
     const venueId = parsePositiveId(req.params.venueId);
 
     if (!venueId) {
-      return res.status(409).json({ message: "Invalid venue ID" });
+      return res.status(400).json({ message: "Invalid venue ID" });
     }
 
     try {
