@@ -130,7 +130,7 @@ export class ComplianceController {
 
       await this.complianceDocumentsRepository.remove(complianceDoc);
 
-      return res.status(200).json({ message: "Compliance document deleted" });
+      return res.status(204).send();
     } catch (error) {
       return next(error);
     }
@@ -181,7 +181,7 @@ export class ComplianceController {
 
       res.setHeader(
         "Content-Disposition",
-        `attachment; filename="${encodeURIComponent(complianceDoc.fileName)}"`,
+        `attachment; filename*=UTF-8''${encodeURIComponent(complianceDoc.fileName)}`
       );
 
       return res.status(200).end(fileBuffer);
