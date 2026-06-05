@@ -460,7 +460,7 @@ export default function HirerDashboard() {
             "Content-Type": "application/json",
             ...(token ? { Authorization: `Bearer ${token}` } : {}),
           },
-          body: JSON.stringify({ venueId, rankOrder: favouriteVenueIds.length + 1 }),
+          body: JSON.stringify({ venueId }),
         });
       }
       // Local fallback
@@ -470,8 +470,19 @@ export default function HirerDashboard() {
   };
 
   // Reorders favourites
-  const reorderFavourites = (reordered: Venue[]) => {
+  const reorderFavourites = async (reordered: Venue[]) => {
     setFavouriteVenueIds(reordered.map((venue: Venue) => venue.id));
+    
+    const token = localStorage.getItem("vv_token");
+
+    await fetch("/api/favourites/order", {
+      method: "PUT",
+      headers: {
+        "Content-Type": "application/json",
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      body: JSON.stringify({ venueIds: reordered.map((venue) => venue.id) }),
+    });
   };
 
   // Send booking
