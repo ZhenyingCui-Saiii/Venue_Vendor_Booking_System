@@ -56,7 +56,7 @@ export function toSafeApplicant(
       endDate: booking.endAt,
       averageHirerRating: averageHirerRating,
       complianceScore: complianceScore,
-      complianceDocumentsMetaData: complianceDocs.map(toSafeComplianceDocument),
+      complianceDocumentsMetadata: complianceDocs.map(toSafeComplianceDocument),
       missingRequiredComplianceDocuments: REQUIRED_COMPLIANCE_DOCUMENT_TYPES.filter((doc) => complianceDocs.filter((d) => d.documentType === doc).length === 0),
       completedBookings: completedPastBookings.map((b) => ({
         bookingId: b.id,
