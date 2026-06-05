@@ -177,7 +177,7 @@ export default function HirerDashboard() {
     async function fetchFavourites() {
       const token = localStorage.getItem("vv_token");
       try {
-        const res = await fetch("/api/favourite", {
+        const res = await fetch("/api/favourites", {
           headers: token ? { Authorization: `Bearer ${token}` } : {},
         });
         if (res.ok) {
@@ -448,13 +448,13 @@ export default function HirerDashboard() {
     try {
       if (isRemoving) {
         // Remove favourite
-        await fetch(`/api/favourite/${venueId}`, {
+        await fetch(`/api/favourites/${venueId}`, {
           method: "DELETE",
           headers: token ? { Authorization: `Bearer ${token}` } : {},
         });
       } else {
         // Add favourite
-        await fetch("/api/favourite", {
+        await fetch("/api/favourites", {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
