@@ -9,6 +9,7 @@ import { HirerRatingController } from "../controllers/hirer-rating.controller";
 import { CreateVenueReviewDTO } from "../dtos/create-venue-review.dto";
 import { VenueReviewController } from "../controllers/venue-review.controller";
 import { ApplicantController } from "../controllers/applicant.controller";
+import { requireRole } from "../middleware/role.middleware";
 
 const router = Router();
 const bookingController = new BookingController();
@@ -21,17 +22,34 @@ router.get("/:id", requireAuth, bookingController.getOne);
 router.post(
   "/",
   requireAuth,
+  requireRole("hirer"),
   validateDto(CreateBookingDTO),
   bookingController.create,
 );
 
-router.patch("/:id/cancel", requireAuth, bookingController.cancel);
-router.patch("/:id/confirm", requireAuth, bookingController.confirm);
-router.patch("/:id/decline", requireAuth, bookingController.decline);
+router.patch(
+  "/:id/cancel",
+  requireAuth,
+  requireRole("hirer"),
+  bookingController.cancel,
+);
+router.patch(
+  "/:id/confirm",
+  requireAuth,
+  requireRole("vendor"),
+  bookingController.confirm,
+);
+router.patch(
+  "/:id/decline",
+  requireAuth,
+  requireRole("vendor"),
+  bookingController.decline,
+);
 
 router.put(
   "/:bookingId/vendor-comment",
   requireAuth,
+  requireRole("vendor"),
   validateDto(CreateVendorCommentDTO),
   bookingController.addVendorComment,
 );
@@ -40,6 +58,7 @@ router.put(
 router.put(
   "/:bookingId/hirer-rating",
   requireAuth,
+  requireRole("vendor"),
   validateDto(CreateHirerRatingDTO),
   hirerRatingController.create,
 );
@@ -48,6 +67,7 @@ router.put(
 router.put(
   "/:bookingId/venue-review",
   requireAuth,
+  requireRole("hirer"),
   validateDto(CreateVenueReviewDTO),
   venueReviewController.create,
 );
@@ -56,7 +76,22 @@ router.put(
 router.get(
   "/:bookingId/applicant",
   requireAuth,
-  applicantController.getApplicant
+  requireRole("vendor"),
+  applicantController.getApplicant,
+);
+
+router.get(
+  "/:bookingId/applicant/compliance-documents",
+  requireAuth,
+  requireRole("vendor"),
+  applicantController.getApplicantComplianceDocuments,
+);
+
+router.get(
+  "/:bookingId/applicant/compliance-documents/:documentId/download",
+  requireAuth,
+  requireRole("vendor"),
+  applicantController.downloadApplicantComplianceDocument,
 );
 
 export default router;
