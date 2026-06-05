@@ -54,6 +54,7 @@ export class UserController {
           hirerRating: true,
           venue: true,
         },
+        order: { endAt: "DESC" },
       });
 
       // Get total event count
@@ -76,10 +77,19 @@ export class UserController {
       }
 
       return res.status(200).json({
-        averageRating: averageRating,
-        totalEventCount: eventCount,
-        numDifferentVenues: numDifferentVenues,
-        completedBookings: completedPastBookings.map(toSafeBooking),
+        averageRating,
+        totalEventCount: completedPastBookings.length,
+        numDifferentVenues,
+        completedPastBookings: completedPastBookings.map((b) => ({
+          bookingId: b.id,
+          venueName: b.venue.name,
+          venueAddress: b.venue.address,
+          eventName: b.eventName,
+          startAt: b.startAt,
+          endAt: b.endAt,
+          rating: b.hirerRating?.rating ?? null,
+          comment: b.hirerRating?.comment ?? null,
+        })),
       });
     } catch (error) {
       return next(error);
