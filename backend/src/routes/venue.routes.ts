@@ -26,25 +26,6 @@ router.post(
   venueController.create,
 );
 
-router.patch(
-  "/:id",
-  requireAuth,
-  requireRole("vendor"),
-  validateDto(UpdateVenueDTO),
-  venueController.update,
-);
-
-router.delete(
-  "/:id",
-  requireAuth,
-  requireRole("vendor"),
-  venueController.deactivate,
-);
-
-// Blocked timeslots
-// Route for everyone
-router.get("/:venueId/availability", blockedTimeslotController.availability);
-
 // Routes for vendor
 router.get(
   "/mine",
@@ -74,6 +55,25 @@ router.delete(
   requireRole("vendor"),
   blockedTimeslotController.delete,
 );
+
+router.patch(
+  "/:id",
+  requireAuth,
+  requireRole("vendor"),
+  validateDto(UpdateVenueDTO),
+  venueController.update,
+);
+
+router.delete(
+  "/:id",
+  requireAuth,
+  requireRole("vendor"),
+  venueController.deactivate,
+);
+
+// Blocked timeslots
+// Route for everyone
+router.get("/:venueId/availability", blockedTimeslotController.availability);
 
 // Reviews after confirmed booking
 router.get("/:venueId/reviews", venueReviewController.getAllForVenue);
