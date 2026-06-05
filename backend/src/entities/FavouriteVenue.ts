@@ -13,7 +13,6 @@ import { Venue } from "./Venue";
 
 @Entity()
 @Unique(["hirer", "venue"])
-@Unique(["hirer", "rankOrder"])
 @Check("CHK_favourite_rank_order_positive", "rank_order > 0")
 export class FavouriteVenue {
   @PrimaryGeneratedColumn({ name: "favourite_id", type: "int" })
