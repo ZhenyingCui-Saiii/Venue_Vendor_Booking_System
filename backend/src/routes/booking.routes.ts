@@ -8,11 +8,13 @@ import { CreateHirerRatingDTO } from "../dtos/create-hirer-rating.dto";
 import { HirerRatingController } from "../controllers/hirer-rating.controller";
 import { CreateVenueReviewDTO } from "../dtos/create-venue-review.dto";
 import { VenueReviewController } from "../controllers/venue-review.controller";
+import { ApplicantController } from "../controllers/applicant.controller";
 
 const router = Router();
 const bookingController = new BookingController();
 const hirerRatingController = new HirerRatingController();
 const venueReviewController = new VenueReviewController();
+const applicantController = new ApplicantController();
 
 router.get("/", requireAuth, bookingController.getAll);
 router.get("/:id", requireAuth, bookingController.getOne);
@@ -48,6 +50,13 @@ router.put(
   requireAuth,
   validateDto(CreateVenueReviewDTO),
   venueReviewController.create,
+);
+
+// Applicant for vendor
+router.get(
+  "/:bookingId/applicant",
+  requireAuth,
+  applicantController.getApplicant
 );
 
 export default router;
