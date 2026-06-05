@@ -252,8 +252,12 @@ export class VenueController {
       const venues = await this.venueRepo.find({
         where: {
           vendor: { id: req.user.id },
+          isActive: true,
         },
-        relations: { vendor: true },
+        relations: { 
+          vendor: true,
+          keywords: true,
+        },
       });
 
       return res.status(200).json(venues.map(toSafeVenue));
