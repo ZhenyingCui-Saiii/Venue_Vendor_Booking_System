@@ -240,4 +240,25 @@ export class VenueController {
       return next(error);
     }
   };
+
+  getMine = async (req: Request, res: Response, next: NextFunction) => {
+    if (!req.user) {
+      return res.status(401).json({ message: "Authentication required" });
+    } else if (req.user.role !== "vendor") {
+      return res.status(403).json({ message: "Forbidden" });
+    }
+
+    try {
+      const venues = await this.venueRepo.find({
+        where: {
+          vendor: { id: req.user.id },
+        },
+        relations: { vendor: true },
+      });
+
+      return res.status(200).json(venues.map(toSafeVenue));
+    } catch (error) {
+      return next(error);
+    }
+  }
 }
