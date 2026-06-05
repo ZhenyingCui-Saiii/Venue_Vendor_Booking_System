@@ -2,9 +2,13 @@ import { NextFunction, Request, Response } from "express";
 import { User } from "../entities/User";
 import { AppDataSource } from "../data-source";
 import { toSafeUser } from "../utils/user.util";
+import { Booking } from "../entities/Booking";
+import { LessThan } from "typeorm";
+import { toSafeBooking } from "../utils/booking.util";
 
 export class UserController {
   private userRepo = AppDataSource.getRepository(User);
+  private bookingRepo = AppDataSource.getRepository(Booking);
 
   /**
    * Retrieves current user by user_id
@@ -27,6 +31,56 @@ export class UserController {
       }
 
       return res.json(toSafeUser(user));
+    } catch (error) {
+      return next(error);
+    }
+  };
+
+  getMyReputation = async (req: Request, res: Response, next: NextFunction) => {
+    if (!req.user) {
+      return res.status(401).json({ message: "Authentication required" });
+    } else if (req.user.role !== "hirer") {
+      return res.status(403).json({ message: "Forbidden" });
+    }
+
+    try {
+      const completedPastBookings = await this.bookingRepo.find({
+        where: {
+          hirer: { id: req.user.id },
+          status: "confirmed",
+          endAt: LessThan(new Date()),
+        },
+        relations: {
+          hirerRating: true,
+          venue: true,
+        },
+      });
+
+      // Get total event count
+      const eventCount = completedPastBookings.length;
+
+      // Get number of different venues
+      const numDifferentVenues = new Set(
+        completedPastBookings.map((b) => b.venue.address),
+      ).size;
+
+      // Calculate average rating
+      let averageRating = 0;
+      completedPastBookings
+        .filter((booking) => booking.hirerRating !== null)
+        .forEach((booking) => (averageRating += booking.hirerRating!.rating));
+
+      const numRatings = completedPastBookings.filter((booking) => booking.hirerRating !== null).length;
+      if (numRatings > 0) {
+        averageRating /= numRatings;
+      }
+
+      return res.status(200).json({
+        averageRating: averageRating,
+        totalEventCount: eventCount,
+        numDifferentVenues: numDifferentVenues,
+        completedBookings: completedPastBookings.map(toSafeBooking),
+      });
     } catch (error) {
       return next(error);
     }
