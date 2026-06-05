@@ -181,7 +181,7 @@ export class ComplianceController {
 
       res.setHeader(
         "Content-Disposition",
-        `attachment; filename*=UTF-8''${encodeURIComponent(complianceDoc.fileName)}`
+        `inline; filename*=UTF-8''${encodeURIComponent(complianceDoc.fileName)}`
       );
 
       return res.status(200).end(fileBuffer);
