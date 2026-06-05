@@ -29,9 +29,12 @@ export class ComplianceController {
 
       const complianceScore = calculateComplianceScore(complianceDocuments);
 
-      const safeDocs = complianceDocuments.map(toSafeComplianceDocument);
-
-      return res.status(200).json({ complianceScore, safeDocs });
+      return res
+        .status(200)
+        .json({
+          complianceScore,
+          documents: complianceDocuments.map(toSafeComplianceDocument),
+        });
     } catch (error) {
       return next(error);
     }
