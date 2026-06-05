@@ -258,6 +258,7 @@ export class VenueController {
           vendor: true,
           keywords: true,
         },
+        order: { name: "ASC" },
       });
 
       return res.status(200).json(venues.map(toSafeVenue));
