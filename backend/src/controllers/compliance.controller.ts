@@ -31,9 +31,7 @@ export class ComplianceController {
 
       const safeDocs = complianceDocuments.map(toSafeComplianceDocument);
 
-      return res
-        .status(200)
-        .json({ complianceScore, safeDocs });
+      return res.status(200).json({ complianceScore, safeDocs });
     } catch (error) {
       return next(error);
     }
@@ -51,7 +49,7 @@ export class ComplianceController {
     }
 
     const file = req.file;
-    
+
     if (!file) {
       return res.status(400).json({ message: "Valid file required" });
     }
@@ -87,7 +85,9 @@ export class ComplianceController {
         return res.status(500).json({ message: "Error saving compliance doc" });
       }
 
-      return res.status(alreadyExisted ? 200 : 201).json(toSafeComplianceDocument(savedComplianceDoc));
+      return res
+        .status(alreadyExisted ? 200 : 201)
+        .json(toSafeComplianceDocument(savedComplianceDoc));
     } catch (error) {
       return next(error);
     }
@@ -112,9 +112,9 @@ export class ComplianceController {
 
     try {
       const complianceDoc = await this.complianceDocumentsRepository.findOne({
-        where: { 
+        where: {
           hirer: { id: req.user.id },
-          id: documentId, 
+          id: documentId,
         },
         relations: { hirer: true },
       });
@@ -133,5 +133,57 @@ export class ComplianceController {
     }
   };
 
-  downloadMine = async (req: Request, res: Response, next: NextFunction) => {};
+  downloadMine = async (
+    req: Request<{ documentId: string }>,
+    res: Response,
+    next: NextFunction,
+  ) => {
+    if (!req.user) {
+      return res.status(401).json({ message: "Authentication required" });
+    } else if (req.user.role !== "hirer") {
+      return res.status(403).json({ message: "Forbidden" });
+    }
+
+    const documentId = parsePositiveId(req.params.documentId);
+
+    if (!documentId) {
+      return res.status(400).json({ message: "Invalid document ID" });
+    }
+
+    try {
+      const complianceDoc = await this.complianceDocumentsRepository.findOne({
+        where: {
+          hirer: { id: req.user.id },
+          id: documentId,
+        },
+        relations: { hirer: true },
+      });
+
+      if (!complianceDoc) {
+        return res
+          .status(404)
+          .json({ message: "Compliance document not found" });
+      }
+
+      if (!complianceDoc.fileData) {
+        return res.status(404).json({ message: "File data not found" });
+      }
+
+      const fileBuffer = Buffer.isBuffer(complianceDoc.fileData)
+        ? complianceDoc.fileData
+        : Buffer.from(complianceDoc.fileData);
+
+      res.setHeader("Content-Type", complianceDoc.mimeType);
+      res.setHeader("Content-Length", fileBuffer.length);
+
+      res.setHeader(
+        "Content-Disposition",
+        `attachment; filename="${encodeURIComponent(complianceDoc.fileName)}"`,
+      );
+
+      return res.status(200).end(fileBuffer);
+    } catch (error) {
+      return next(error);
+    }
+  };
 }
