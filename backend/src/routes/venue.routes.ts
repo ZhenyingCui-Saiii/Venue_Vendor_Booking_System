@@ -16,8 +16,6 @@ const venueReviewController = new VenueReviewController();
 
 router.get("/", venueController.getAll);
 
-router.get("/:id", venueController.getOne);
-
 router.post(
   "/",
   requireAuth,
@@ -26,13 +24,14 @@ router.post(
   venueController.create,
 );
 
-// Routes for vendor
 router.get(
   "/mine",
   requireAuth,
   requireRole("vendor"),
   venueController.getMine,
 );
+
+router.get("/:venueId", venueController.getOne);
 
 router.get(
   "/:venueId/blocked-timeslots",
@@ -57,7 +56,7 @@ router.delete(
 );
 
 router.patch(
-  "/:id",
+  "/:venueId",
   requireAuth,
   requireRole("vendor"),
   validateDto(UpdateVenueDTO),
@@ -65,14 +64,12 @@ router.patch(
 );
 
 router.delete(
-  "/:id",
+  "/:venueId",
   requireAuth,
   requireRole("vendor"),
   venueController.deactivate,
 );
 
-// Blocked timeslots
-// Route for everyone
 router.get("/:venueId/availability", blockedTimeslotController.availability);
 
 // Reviews after confirmed booking

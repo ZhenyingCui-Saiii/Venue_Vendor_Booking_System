@@ -28,11 +28,11 @@ export class VenueController {
   };
 
   getOne = async (
-    req: Request<{ id: string }>,
+    req: Request<{ venueId: string }>,
     res: Response,
     next: NextFunction,
   ) => {
-    const venueId = parsePositiveId(req.params.id);
+    const venueId = parsePositiveId(req.params.venueId);
 
     if (!venueId) {
       return res.status(400).json({ message: "Invalid venue ID" });
@@ -113,7 +113,7 @@ export class VenueController {
   };
 
   update = async (
-    req: Request<{ id: string }>,
+    req: Request<{ venueId: string }>,
     res: Response,
     next: NextFunction,
   ) => {
@@ -123,7 +123,7 @@ export class VenueController {
       return res.status(403).json({ message: "Forbidden" });
     }
 
-    const venueId = parsePositiveId(req.params.id);
+    const venueId = parsePositiveId(req.params.venueId);
 
     if (!venueId) {
       return res.status(400).json({ message: "Invalid venue ID" });
@@ -195,7 +195,7 @@ export class VenueController {
    * @returns 204 status on success, 401 if not authenticated, 403 if venue not owned by current user, 404 if venue not found, 500 if deactivating/updating venue fails
    */
   deactivate = async (
-    req: Request<{ id: string }>,
+    req: Request<{ venueId: string }>,
     res: Response,
     next: NextFunction,
   ) => {
@@ -206,7 +206,7 @@ export class VenueController {
     }
 
     /** Deactivate the venue in the database */
-    const venueId = parsePositiveId(req.params.id);
+    const venueId = parsePositiveId(req.params.venueId);
 
     if (!venueId) {
       return res.status(400).json({ message: "Invalid venue ID" });
