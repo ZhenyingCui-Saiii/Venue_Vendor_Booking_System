@@ -125,10 +125,6 @@ export interface ComplianceDoc {
   fileName: string;
   mimeType: string;
   sizeBytes: number;
-  fileData?: string;
-  score: number;
-  required: boolean;
-  verified: boolean;
   uploadedAt: string;
 }
 
