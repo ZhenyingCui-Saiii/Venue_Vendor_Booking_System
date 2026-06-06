@@ -79,19 +79,20 @@ export class BookingController {
 
         const enrichedBookings = await Promise.all(
           bookings.map(async (booking) => {
-            const [completedPastHirerBookings, complianceDocs] = await Promise.all([
-              this.bookingRepo.find({
-                where: {
-                  hirer: { id: booking.hirer.id },
-                  status: "confirmed",
-                  endAt: LessThan(new Date()),
-                },
-                relations: { hirerRating: true },
-              }),
-              this.complianceDocsRepo.find({
-                where: { hirer: { id: booking.hirer.id } },
-              }),
-            ]);
+            const [completedPastHirerBookings, complianceDocs] =
+              await Promise.all([
+                this.bookingRepo.find({
+                  where: {
+                    hirer: { id: booking.hirer.id },
+                    status: "confirmed",
+                    endAt: LessThan(new Date()),
+                  },
+                  relations: { hirerRating: true },
+                }),
+                this.complianceDocsRepo.find({
+                  where: { hirer: { id: booking.hirer.id } },
+                }),
+              ]);
 
             const ratings = completedPastHirerBookings
               .map((b) => b.hirerRating?.rating)
@@ -102,10 +103,11 @@ export class BookingController {
               applicantSummary: {
                 averageHirerRating:
                   ratings.length > 0
-                    ? ratings.reduce((sum, rating) => sum + rating, 0) / ratings.length
+                    ? ratings.reduce((sum, rating) => sum + rating, 0) /
+                      ratings.length
                     : null,
-                  completedBookingsCount: completedPastHirerBookings.length,
-                  complianceScore: calculateComplianceScore(complianceDocs),
+                completedBookingsCount: completedPastHirerBookings.length,
+                complianceScore: calculateComplianceScore(complianceDocs),
               },
             };
           }),

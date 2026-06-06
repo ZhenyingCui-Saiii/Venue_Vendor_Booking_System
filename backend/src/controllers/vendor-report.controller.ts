@@ -60,11 +60,10 @@ export class VendorReportController {
 
       const hirerCounts = Array.from(confirmedCountPerHirer.values());
 
-      const highestConfirmedCount = hirerCounts.length > 0 ?
-        Math.max(
-          ...hirerCounts.map((entry) => entry.count),
-        )
-        : 0;
+      const highestConfirmedCount =
+        hirerCounts.length > 0
+          ? Math.max(...hirerCounts.map((entry) => entry.count))
+          : 0;
 
       const mostChosenApplicants =
         hirerCounts.length === 0
@@ -78,20 +77,20 @@ export class VendorReportController {
                 confirmedCount: hirerCount.count,
               }));
 
-      const lowestConfirmedCount = hirerCounts.length > 0 ?
-        Math.min(
-        ...hirerCounts.map((entry) => entry.count),
-        )
-        : 0;
+      const lowestConfirmedCount =
+        hirerCounts.length > 0
+          ? Math.min(...hirerCounts.map((entry) => entry.count))
+          : 0;
 
-      const leastChosenApplicants = 
+      const leastChosenApplicants =
         hirerCounts.length === 0
           ? []
           : hirerCounts
               .filter((entry) => entry.count === lowestConfirmedCount)
               .map((hirerCount) => ({
                 hirerId: hirerCount.hirer.id,
-                name: hirerCount.hirer.firstName + " " + hirerCount.hirer.lastName,
+                name:
+                  hirerCount.hirer.firstName + " " + hirerCount.hirer.lastName,
                 confirmedCount: hirerCount.count,
               }));
 

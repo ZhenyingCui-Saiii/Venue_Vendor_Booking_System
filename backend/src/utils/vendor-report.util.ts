@@ -71,7 +71,7 @@ export function venuesWithBookingsCountAndHirers(
     /* Return venue id and name with hirers including
      * hirer tallies sorted by application count and then
      * by name
-    */
+     */
     return {
       venueId: venue.id,
       venueName: venue.name,
@@ -280,7 +280,9 @@ export function utilization(
   }
 
   // Sort copy of bookings by start date ascending
-  const confirmedBookings = bookings.filter((booking) => booking.status === "confirmed"); 
+  const confirmedBookings = bookings.filter(
+    (booking) => booking.status === "confirmed",
+  );
   const sortedConfirmedBookings = confirmedBookings.sort(
     (a, b) => a.startAt.getTime() - b.startAt.getTime(),
   );
@@ -303,8 +305,7 @@ export function utilization(
 
     // Get confirmed bookings for this venue
     const venueConfirmedBookings = sortedConfirmedBookings.filter(
-      (booking) =>
-        booking.venue.id === venue.id,
+      (booking) => booking.venue.id === venue.id,
     );
 
     // Loop through confirmed bookings for this venue to get utilization

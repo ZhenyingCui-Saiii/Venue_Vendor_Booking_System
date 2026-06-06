@@ -254,7 +254,7 @@ export class VenueController {
           vendor: { id: req.user.id },
           isActive: true,
         },
-        relations: { 
+        relations: {
           vendor: true,
           keywords: true,
         },
@@ -265,5 +265,5 @@ export class VenueController {
     } catch (error) {
       return next(error);
     }
-  }
+  };
 }

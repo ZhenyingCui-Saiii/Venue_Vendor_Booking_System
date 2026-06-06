@@ -1,7 +1,9 @@
 import { REQUIRED_COMPLIANCE_DOCUMENT_TYPES } from "../config/compliance.config";
 import { ComplianceDocument } from "../entities/ComplianceDocument";
 
-export function calculateComplianceScore(complianceDocuments: ComplianceDocument[]) {
+export function calculateComplianceScore(
+  complianceDocuments: ComplianceDocument[],
+) {
   const requiredDocTypes = REQUIRED_COMPLIANCE_DOCUMENT_TYPES;
 
   if (requiredDocTypes.length <= 0) {
@@ -28,5 +30,5 @@ export function toSafeComplianceDocument(doc: ComplianceDocument) {
     mimeType: doc.mimeType,
     sizeBytes: doc.sizeBytes,
     uploadedAt: doc.uploadedAt,
-  }
+  };
 }

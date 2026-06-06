@@ -1,9 +1,4 @@
-import {
-  IsIn,
-  IsNotEmpty,
-  IsString,
-  MaxLength,
-} from "class-validator";
+import { IsIn, IsNotEmpty, IsString, MaxLength } from "class-validator";
 import { ALL_COMPLIANCE_DOCUMENT_TYPES } from "../config/compliance.config";
 
 export class CreateComplianceDocumentDTO {

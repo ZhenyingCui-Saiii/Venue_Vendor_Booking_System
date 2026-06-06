@@ -19,27 +19,27 @@ export const AppDataSource = new DataSource({
   username: env.db.username,
   password: env.db.password,
   database: env.db.database,
-      options: {
-        encrypt: env.db.encrypt, // Use this for Azure SQL Database
-        //trustedConnection: false // Use this for Windows Authentication (if applicable)
-    },
+  options: {
+    encrypt: env.db.encrypt, // Use this for Azure SQL Database
+    //trustedConnection: false // Use this for Windows Authentication (if applicable)
+  },
   // synchronize: true will automatically create database tables based on entity definitions
   // and update them when entity definitions change. This is useful during development
   // but should be disabled in production to prevent accidental data loss.
-  synchronize: env.db.synchronize, 
+  synchronize: env.db.synchronize,
   logging: env.db.logging, // Enable logging for debugging purposes
   entities: [
-        BlockedTimeslot,
-        Booking,
-        ComplianceDocument,
-        FavouriteVenue,
-        HirerRating,
-        User,
-        VendorComment,
-        Venue,
-        VenueKeyword,
-        VenueReview
-    ], // Register entities with TypeORM, allowing it to manage the corresponding database table and perform CRUD operations based on the defined schema.
+    BlockedTimeslot,
+    Booking,
+    ComplianceDocument,
+    FavouriteVenue,
+    HirerRating,
+    User,
+    VendorComment,
+    Venue,
+    VenueKeyword,
+    VenueReview,
+  ], // Register entities with TypeORM, allowing it to manage the corresponding database table and perform CRUD operations based on the defined schema.
   migrations: [],
   subscribers: [],
 });

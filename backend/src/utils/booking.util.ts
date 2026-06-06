@@ -50,7 +50,10 @@ export function calculatePrice(
   return diffHours * pricePerHour;
 }
 
-export function toSafeVendorComment(vendorComment: VendorComment, bookingId?: number) {
+export function toSafeVendorComment(
+  vendorComment: VendorComment,
+  bookingId?: number,
+) {
   return {
     id: vendorComment.id,
     bookingId: vendorComment.booking?.id ?? bookingId,

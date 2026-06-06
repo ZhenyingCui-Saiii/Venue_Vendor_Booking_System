@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { AuthController } from '../controllers/auth.controller';
+import { AuthController } from "../controllers/auth.controller";
 import { CreateUserDTO } from "../dtos/create-user.dto";
 import { SignInDTO } from "../dtos/sign-in.dto";
 import { requireAuth } from "../middleware/auth.middleware";

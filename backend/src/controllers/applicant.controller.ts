@@ -97,10 +97,10 @@ export class ApplicantController {
 
     try {
       const booking = await this.bookingRepo.findOne({
-        where: { 
+        where: {
           id: bookingId,
-          vendor: { 
-            id: req.user.id 
+          vendor: {
+            id: req.user.id,
           },
         },
         relations: {
@@ -123,7 +123,11 @@ export class ApplicantController {
     }
   };
 
-  downloadApplicantComplianceDocument = async (req: Request<{ bookingId: string, documentId: string }>, res: Response, next: NextFunction) => {
+  downloadApplicantComplianceDocument = async (
+    req: Request<{ bookingId: string; documentId: string }>,
+    res: Response,
+    next: NextFunction,
+  ) => {
     if (!req.user) {
       return res.status(401).json({ message: "Authentication required" });
     } else if (req.user.role !== "vendor") {
@@ -163,7 +167,9 @@ export class ApplicantController {
       });
 
       if (!complianceDoc) {
-        return res.status(404).json({ message: "Compliance document not found" });
+        return res
+          .status(404)
+          .json({ message: "Compliance document not found" });
       }
 
       if (!complianceDoc.fileData) {
@@ -179,12 +185,12 @@ export class ApplicantController {
 
       res.setHeader(
         "Content-Disposition",
-        `inline; filename*=UTF-8''${encodeURIComponent(complianceDoc.fileName)}`
+        `inline; filename*=UTF-8''${encodeURIComponent(complianceDoc.fileName)}`,
       );
 
       return res.status(200).end(fileBuffer);
     } catch (error) {
       return next(error);
     }
-  }
+  };
 }

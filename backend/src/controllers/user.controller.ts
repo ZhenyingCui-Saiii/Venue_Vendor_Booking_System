@@ -67,7 +67,9 @@ export class UserController {
         .filter((booking) => booking.hirerRating !== null)
         .forEach((booking) => (averageRating += booking.hirerRating!.rating));
 
-      const numRatings = completedPastBookings.filter((booking) => booking.hirerRating !== null).length;
+      const numRatings = completedPastBookings.filter(
+        (booking) => booking.hirerRating !== null,
+      ).length;
       if (numRatings > 0) {
         averageRating /= numRatings;
       }

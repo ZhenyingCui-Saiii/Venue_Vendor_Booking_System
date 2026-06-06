@@ -29,12 +29,10 @@ export class ComplianceController {
 
       const complianceScore = calculateComplianceScore(complianceDocuments);
 
-      return res
-        .status(200)
-        .json({
-          complianceScore,
-          documents: complianceDocuments.map(toSafeComplianceDocument),
-        });
+      return res.status(200).json({
+        complianceScore,
+        documents: complianceDocuments.map(toSafeComplianceDocument),
+      });
     } catch (error) {
       return next(error);
     }
@@ -181,7 +179,7 @@ export class ComplianceController {
 
       res.setHeader(
         "Content-Disposition",
-        `inline; filename*=UTF-8''${encodeURIComponent(complianceDoc.fileName)}`
+        `inline; filename*=UTF-8''${encodeURIComponent(complianceDoc.fileName)}`,
       );
 
       return res.status(200).end(fileBuffer);

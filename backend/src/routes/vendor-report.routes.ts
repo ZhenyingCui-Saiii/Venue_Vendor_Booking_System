@@ -32,14 +32,14 @@ router.get(
   "/hirer-activity",
   requireAuth,
   requireRole("vendor"),
-  vendorReportController.getHirerActivity
+  vendorReportController.getHirerActivity,
 );
 
 router.get(
   "/utilization",
   requireAuth,
   requireRole("vendor"),
-  vendorReportController.getUtilization
+  vendorReportController.getUtilization,
 );
 
 export default router;

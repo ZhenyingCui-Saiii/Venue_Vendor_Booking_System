@@ -61,9 +61,7 @@ export class VenueReviewController {
 
       const alreadyExisted = Boolean(booking.venueReview);
 
-      const venueReview =
-        booking.venueReview ??
-        this.venueReviewRepo.create();
+      const venueReview = booking.venueReview ?? this.venueReviewRepo.create();
 
       venueReview.booking = booking;
       venueReview.rating = rating;

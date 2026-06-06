@@ -20,9 +20,6 @@ export function toSafeVenue(venue: Venue) {
   };
 }
 
-export function ownsVenue(
-  venue: Venue,
-  user: { id: number; role: string },
-) {
+export function ownsVenue(venue: Venue, user: { id: number; role: string }) {
   return user.role === "vendor" && venue.vendor.id === user.id;
 }
