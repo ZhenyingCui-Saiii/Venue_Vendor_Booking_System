@@ -18,7 +18,6 @@ import {
   VendorComment,
   Venue,
 } from "@/lib/common-datatypes";
-import { createInitialComplianceDocs } from "@/data/compliance-docs";
 
 // Nav items
 const navItems = [
@@ -287,18 +286,6 @@ export default function HirerDashboard() {
     [],
   );
 
-  /* If user does not have uploaded compliance docs yet,
-   * create them from templates (without uploaded file) for
-   * reputation score calculation
-   */
-  useEffect(() => {
-    if (!currentUser || !complianceDocsLoaded) return;
-
-    if (!Array.isArray(complianceDocs) || complianceDocs.length === 0) {
-      setComplianceDocs(createInitialComplianceDocs(currentUser.id));
-    }
-  }, [currentUser, complianceDocsLoaded, complianceDocs, setComplianceDocs]);
-
   // Load docs
   useEffect(() => {
     if (!complianceDocsLoaded) return;
@@ -356,18 +343,6 @@ export default function HirerDashboard() {
       return;
     }
 
-    // Sum up docs scores
-    const totalScore = documents.reduce((sum, doc) => {
-      if (!doc.uploadedAt || doc.uploadedAt === "") {
-        return sum;
-      }
-
-      // Score can only be between 0 and 100
-      const safeScore = Math.max(0, Math.min(100, doc.score ?? 0));
-      return sum + safeScore;
-    }, 0);
-
-    const reputationScore = Math.round(totalScore / documents.length);
     // Update state
     setReputationScore(reputationScore);
   };
@@ -1310,12 +1285,6 @@ function ProfileSection({
                 ) : (
                   "No file uploaded yet."
                 )}
-              </div>
-
-              {/** Calculated score of doc based on file size (and theoretically content) */}
-              <div className="text-xs text-gray-500">
-                Score:{" "}
-                <span className="font-medium text-gray-700">{doc.score}%</span>
               </div>
             </div>
           ))}

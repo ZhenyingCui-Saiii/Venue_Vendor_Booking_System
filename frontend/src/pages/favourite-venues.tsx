@@ -3,10 +3,10 @@ import { Venue } from "@/lib/common-datatypes";
 
 // Properties of favourite venues page of hirer dashboard
 export interface FavouriteVenuesProps {
-  venues: Venue[];
-  onRemoveClick: (venueId: number) => void;
-  onReorder: (venues: Venue[]) => void;
-  onBook: (
+  venues?: Venue[];
+  onRemoveClick?: (venueId: number) => void;
+  onReorder?: (venues: Venue[]) => void;
+  onBook?: (
     venueId: number,
     eventName: string,
     numGuests: number,
@@ -18,10 +18,10 @@ export interface FavouriteVenuesProps {
 
 // Favourite venues page/component for hirers
 export default function FavouriteVenues({
-  venues,
-  onRemoveClick,
-  onReorder,
-  onBook,
+  venues = [],
+  onRemoveClick = () => {},
+  onReorder = () => {},
+  onBook = () => {},
 }: FavouriteVenuesProps) {
   return (
     <div className="w-full items-center min-h-screen flex flex-col p-4">

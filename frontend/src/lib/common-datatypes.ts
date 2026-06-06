@@ -84,7 +84,7 @@ export interface FavouriteVenue {
 
 // Data type for booking applications in vendor view
 // USE BOOKING DATA TYPE INSTEAD
-/*export interface Application {
+export interface Application {
   id: number;
   name: string;
   email: string;
@@ -93,7 +93,7 @@ export interface FavouriteVenue {
   status: "pending" | "approved" | "rejected";
   note?: string;
   confirmed?: boolean;
-}*/
+}
 
 export interface HireRecord {
   id: number;

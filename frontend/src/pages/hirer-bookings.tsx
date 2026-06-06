@@ -3,16 +3,16 @@ import { Booking, Venue } from "@/lib/common-datatypes";
 
 // Properties for bookings page/component for hirers
 interface BookingsProps {
-  bookings: Booking[];
-  venues: Venue[];
-  onCancelBooking: (bookingId: number) => void;
+  bookings?: Booking[];
+  venues?: Venue[];
+  onCancelBooking?: (bookingId: number) => void;
 }
 
 // Bookings page/component for hirers
 export default function Bookings({
-  bookings,
-  venues,
-  onCancelBooking,
+  bookings = [],
+  venues = [],
+  onCancelBooking = () => {},
 }: BookingsProps) {
   return (
     <div className="w-full items-center min-h-screen flex flex-col p-4">
