@@ -1,9 +1,12 @@
+import { LessThan, Repository } from "typeorm";
 import { Booking } from "../entities/Booking";
 import { VendorComment } from "../entities/VendorComment";
 import { toSafeUser } from "./user.util";
 import { toSafeVenue } from "./venue.util";
+import { ComplianceDocument } from "../entities/ComplianceDocument";
+import { calculateComplianceScore } from "./compliance.util";
 
-export function toSafeBooking(booking: Booking) {
+export function toSafeVendorBooking(booking: Booking) {
   return {
     id: booking.id,
     hirer: toSafeUser(booking.hirer),
@@ -23,6 +26,26 @@ export function toSafeBooking(booking: Booking) {
     vendorComment: booking.vendorComment
       ? toSafeVendorComment(booking.vendorComment, booking.id)
       : null,
+  };
+}
+
+export function toSafeHirerBooking(booking: Booking) {
+  return {
+    id: booking.id,
+    hirer: toSafeUser(booking.hirer),
+    venue: toSafeVenue(booking.venue),
+    vendor: toSafeUser(booking.vendor),
+    eventName: booking.eventName,
+    numGuests: booking.numGuests,
+    startAt: booking.startAt,
+    endAt: booking.endAt,
+    hirerNote: booking.hirerNote,
+    totalPrice: booking.totalPrice,
+    status: booking.status,
+    cancelledAt: booking.cancelledAt,
+    statusChangedAt: booking.statusChangedAt,
+    createdAt: booking.createdAt,
+    updatedAt: booking.updatedAt,
   };
 }
 
@@ -62,6 +85,52 @@ export function toSafeVendorComment(
     updatedAt: vendorComment.updatedAt,
   };
 }
+
+type ApplicantSummary = {
+  averageHirerRating: number | null;
+  completedBookingsCount: number;
+  complianceScore: number;
+};
+
+export async function getApplicantSummary (
+  hirerId: number,
+  bookingRepo: Repository<Booking>,
+  complianceRepo: Repository<ComplianceDocument>
+): Promise<ApplicantSummary> {
+  const now = new Date();
+
+  const [completedPastHirerBookings, complianceDocs] = await Promise.all([
+    bookingRepo.find({
+      where: {
+        hirer: { id: hirerId },
+        status: "confirmed",
+        endAt: LessThan(now),
+      },
+      relations: {
+        hirerRating: true,
+      },
+    }),
+
+    complianceRepo.find({
+      where: {
+        hirer: { id: hirerId },
+      },
+    }),
+  ]);
+
+  const ratings = completedPastHirerBookings
+    .map((booking) => booking.hirerRating?.rating)
+    .filter((rating): rating is number => typeof rating === "number");
+
+  return {
+    averageHirerRating:
+      ratings.length > 0
+        ? ratings.reduce((sum, rating) => sum + rating, 0) / ratings.length
+        : null,
+    completedBookingsCount: completedPastHirerBookings.length,
+    complianceScore: calculateComplianceScore(complianceDocs),
+  };
+};
 
 // Constant to define late booking cancellation
 export const LATE_BOOKING_CANCELLATION = 14;

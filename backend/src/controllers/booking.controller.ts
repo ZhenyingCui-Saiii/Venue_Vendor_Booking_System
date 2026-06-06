@@ -14,9 +14,11 @@ import { AppDataSource } from "../data-source";
 import { parsePositiveId } from "../utils/id.util";
 import {
   calculatePrice,
-  toSafeBooking,
   toSafeVendorComment,
   LATE_BOOKING_CANCELLATION,
+  toSafeHirerBooking,
+  toSafeVendorBooking,
+  getApplicantSummary,
 } from "../utils/booking.util";
 import { LessThan, MoreThan } from "typeorm";
 import { calculateComplianceScore } from "../utils/compliance.util";
@@ -53,11 +55,10 @@ export class BookingController {
               vendor: true,
               keywords: true,
             },
-            vendorComment: true,
           },
         });
 
-        return res.json(bookings.map(toSafeBooking));
+        return res.json(bookings.map(toSafeHirerBooking));
       } else if (req.user.role === "vendor") {
         const bookings = await this.bookingRepo.find({
           where: {
@@ -78,39 +79,10 @@ export class BookingController {
         });
 
         const enrichedBookings = await Promise.all(
-          bookings.map(async (booking) => {
-            const [completedPastHirerBookings, complianceDocs] =
-              await Promise.all([
-                this.bookingRepo.find({
-                  where: {
-                    hirer: { id: booking.hirer.id },
-                    status: "confirmed",
-                    endAt: LessThan(new Date()),
-                  },
-                  relations: { hirerRating: true },
-                }),
-                this.complianceDocsRepo.find({
-                  where: { hirer: { id: booking.hirer.id } },
-                }),
-              ]);
-
-            const ratings = completedPastHirerBookings
-              .map((b) => b.hirerRating?.rating)
-              .filter((rating): rating is number => rating !== undefined);
-
-            return {
-              ...toSafeBooking(booking),
-              applicantSummary: {
-                averageHirerRating:
-                  ratings.length > 0
-                    ? ratings.reduce((sum, rating) => sum + rating, 0) /
-                      ratings.length
-                    : null,
-                completedBookingsCount: completedPastHirerBookings.length,
-                complianceScore: calculateComplianceScore(complianceDocs),
-              },
-            };
-          }),
+          bookings.map(async (booking) => ({
+            ...toSafeVendorBooking(booking),
+            applicantSummary: await getApplicantSummary(booking.hirer.id, this.bookingRepo, this.complianceDocsRepo),
+          })),
         );
 
         return res.json(enrichedBookings);
@@ -154,7 +126,6 @@ export class BookingController {
               vendor: true,
               keywords: true,
             },
-            vendorComment: true,
           },
         });
 
@@ -162,7 +133,7 @@ export class BookingController {
           return res.status(404).json({ message: "Booking not found" });
         }
 
-        return res.json(toSafeBooking(booking));
+        return res.json(toSafeHirerBooking(booking));
       } else if (req.user.role === "vendor") {
         const booking = await this.bookingRepo.findOne({
           where: {
@@ -187,7 +158,10 @@ export class BookingController {
           return res.status(404).json({ message: "Booking not found" });
         }
 
-        return res.json(toSafeBooking(booking));
+        return res.json({
+          ...toSafeVendorBooking(booking),
+          applicantSummary: await getApplicantSummary(booking.hirer.id, this.bookingRepo, this.complianceDocsRepo),
+        });
       }
     } catch (error) {
       return next(error);
@@ -323,7 +297,6 @@ export class BookingController {
           },
           hirer: true,
           vendor: true,
-          vendorComment: true,
         },
       });
 
@@ -333,7 +306,9 @@ export class BookingController {
           .json({ message: "Booking not found after saving" });
       }
 
-      return res.status(201).json(toSafeBooking(bookingWithHirerVendorVenue));
+      return res
+        .status(201)
+        .json(toSafeHirerBooking(bookingWithHirerVendorVenue));
     } catch (error) {
       return next(error);
     }
@@ -369,7 +344,6 @@ export class BookingController {
           },
           vendor: true,
           hirer: true,
-          vendorComment: true,
         },
       });
 
@@ -416,7 +390,6 @@ export class BookingController {
           },
           vendor: true,
           hirer: true,
-          vendorComment: true,
         },
       });
 
@@ -428,7 +401,7 @@ export class BookingController {
 
       return res
         .status(200)
-        .json(toSafeBooking(updatedBookingWithAllRelations));
+        .json(toSafeHirerBooking(updatedBookingWithAllRelations));
     } catch (error) {
       return next(error);
     }
@@ -504,7 +477,7 @@ export class BookingController {
 
       return res
         .status(200)
-        .json(toSafeBooking(updatedBookingWithAllRelations));
+        .json(toSafeVendorBooking(updatedBookingWithAllRelations));
     } catch (error) {
       return next(error);
     }
@@ -618,7 +591,7 @@ export class BookingController {
 
       return res
         .status(200)
-        .json(toSafeBooking(updatedBookingWithAllRelations));
+        .json(toSafeVendorBooking(updatedBookingWithAllRelations));
     } catch (error) {
       return next(error);
     }
