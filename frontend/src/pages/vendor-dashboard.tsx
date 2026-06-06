@@ -8,6 +8,7 @@ import {
   ComplianceDoc,
   VendorComment,
   BlockedTimeslot,
+  Application,
 } from "@/lib/common-datatypes";
 
 const navItems = [
@@ -98,26 +99,22 @@ export default function VendorDashboard() {
   // Acquire vendor comments via VendorComment table, where booking id is given.
   // Acquire blocked timeslots from BlcokedTimeslot table, where venue id is given.
 
-  /*
+  
   const { value: applications, setValue: setApplications } =
     useLocalStorageState<Application[]>(
-      storageKeys.applications,
-      seedApplications,
+      storageKeys.applications, []
     );
   const { value: history } = useLocalStorageState<HireRecord[]>(
-    storageKeys.hireHistory,
-    seedHistory,
+    storageKeys.hireHistory, []
   );
   const { value: documents } = useLocalStorageState<ComplianceDoc[]>(
-    storageKeys.documents,
-    seedDocuments,
-  );
+    storageKeys.documents, []);
   const { value: comments, setValue: setComments } = useLocalStorageState<
     VendorComment[]
   >(storageKeys.vendorNotes, []);
   const { value: blockedDates, setValue: setBlockedDates } =
     useLocalStorageState<BlockedTimeslot[]>(storageKeys.blockedDates, []);
-  */
+  
 
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [confirmMsg, setConfirmMsg] = useState<{
@@ -168,11 +165,10 @@ export default function VendorDashboard() {
   const saveNote = (app: Application) => {
     const text = (noteDrafts[app.id] || "").trim();
     if (!text) return;
-    const updated = comments.filter((c) => c.applicantId !== app.id);
+    const updated = comments.filter((c) => c.bookingId !== app.id);
     const newComment: VendorComment = {
       id: Date.now(),
-      applicantId: app.id,
-      applicantName: app.name,
+      bookingId: app.id,
       text,
       createdAt: new Date().toLocaleDateString(),
     };
@@ -197,9 +193,10 @@ export default function VendorDashboard() {
     if (!blockForm.from || !blockForm.to) return;
     const entry: BlockedTimeslot = {
       id: Date.now(),
-      venueId: blockForm.venue,
+      venueId: Number(blockForm.venue),
       startAt: blockForm.from,
       endAt: blockForm.to,
+      createdAt: new Date().toDateString(),
     };
     const next = [...blockedDates, entry];
     setBlockedDates(next);
@@ -395,10 +392,10 @@ export default function VendorDashboard() {
               <div className="grid grid-cols-2 gap-4">
                 {sortedApplications.map((a) => {
                   const applicantDocs = documents.filter(
-                    (d) => d.hirerId === a.name,
+                    (d) => String(d.hirerId) === a.name,
                   );
                   const savedComment = comments.find(
-                    (c) => c.applicantId === a.id,
+                    (c) => c.bookingId === a.id,
                   );
                   const reputationScore = history.filter(
                     (h) => h.hirer === a.name,
@@ -442,10 +439,10 @@ export default function VendorDashboard() {
                               {applicantDocs.map((d) => (
                                 <span
                                   key={d.id}
-                                  className={`inline-flex items-center gap-1 text-[10px] font-medium px-2 py-0.5 rounded-full border ${d.verified ? "bg-green-50 text-green-600 border-green-200" : "bg-yellow-50 text-yellow-600 border-yellow-200"}`}
+                                  className={`inline-flex items-center gap-1 text-[10px] font-medium px-2 py-0.5 rounded-full border ${d.uploadedAt ? "bg-green-50 text-green-600 border-green-200" : "bg-yellow-50 text-yellow-600 border-yellow-200"}`}
                                 >
                                   {d.documentType} ·{" "}
-                                  {d.verified ? "Verified" : "Pending"}
+                                  {d.uploadedAt ? "Uploaded" : "Pending"}
                                 </span>
                               ))}
                             </div>
@@ -581,7 +578,7 @@ export default function VendorDashboard() {
                         {isOpen &&
                           (() => {
                             const hirerDocs = documents.filter(
-                              (d) => d.hirerId === h.hirer,
+                              (d) => String(d.hirerId) === h.hirer,
                             );
                             return (
                               <tr
@@ -680,11 +677,11 @@ export default function VendorDashboard() {
                                           {hirerDocs.map((d) => (
                                             <span
                                               key={d.id}
-                                              className={`inline-flex items-center gap-1 text-[10px] font-medium px-2 py-0.5 rounded-full border w-fit ${d.verified ? "bg-green-50 text-green-600 border-green-200" : "bg-yellow-50 text-yellow-600 border-yellow-200"}`}
+                                              className={`inline-flex items-center gap-1 text-[10px] font-medium px-2 py-0.5 rounded-full border w-fit ${d.uploadedAt ? "bg-green-50 text-green-600 border-green-200" : "bg-yellow-50 text-yellow-600 border-yellow-200"}`}
                                             >
                                               {d.documentType} ·{" "}
-                                              {d.verified
-                                                ? "Verified"
+                                              {d.uploadedAt
+                                                ? "Uploaded"
                                                 : "Pending"}
                                             </span>
                                           ))}
@@ -737,9 +734,9 @@ export default function VendorDashboard() {
                       </td>
                       <td className="px-6 py-3">
                         <span
-                          className={`text-xs font-semibold border rounded-full px-3 py-1 ${d.verified ? "bg-green-50 text-green-600 border-green-200" : "bg-yellow-50 text-yellow-600 border-yellow-200"}`}
+                          className={`text-xs font-semibold border rounded-full px-3 py-1 ${d.uploadedAt ? "bg-green-50 text-green-600 border-green-200" : "bg-yellow-50 text-yellow-600 border-yellow-200"}`}
                         >
-                          {d.verified ? "Verified" : "Pending"}
+                          {d.uploadedAt ? "Uploaded" : "Pending"}
                         </span>
                       </td>
                     </tr>
@@ -780,7 +777,7 @@ export default function VendorDashboard() {
                         className="hover:bg-gray-50 transition-colors"
                       >
                         <td className="px-6 py-3 font-medium text-gray-800 whitespace-nowrap">
-                          {c.applicantName}
+                          {c.bookingId}
                         </td>
                         <td className="px-6 py-3 text-gray-600">{c.text}</td>
                         <td className="px-6 py-3 text-gray-400 whitespace-nowrap">
@@ -825,10 +822,10 @@ export default function VendorDashboard() {
                         .filter((a) => a.confirmed)
                         .map((a) => {
                           const hirerDocs = documents.filter(
-                            (d) => d.hirerId === a.name,
+                            (d) => String(d.hirerId) === a.name,
                           );
                           const hirerNote = comments.find(
-                            (c) => c.applicantId === a.id,
+                            (c) => c.bookingId === a.id,
                           );
                           return (
                             <tr
@@ -857,10 +854,10 @@ export default function VendorDashboard() {
                                     {hirerDocs.map((d) => (
                                       <span
                                         key={d.id}
-                                        className={`inline-flex items-center gap-1 text-[10px] font-medium px-2 py-0.5 rounded-full border w-fit ${d.verified ? "bg-green-50 text-green-600 border-green-200" : "bg-yellow-50 text-yellow-600 border-yellow-200"}`}
+                                        className={`inline-flex items-center gap-1 text-[10px] font-medium px-2 py-0.5 rounded-full border w-fit ${d.uploadedAt ? "bg-green-50 text-green-600 border-green-200" : "bg-yellow-50 text-yellow-600 border-yellow-200"}`}
                                       >
                                         {d.documentType} ·{" "}
-                                        {d.verified ? "Verified" : "Pending"}
+                                        {d.uploadedAt ? "Uploaded" : "Pending"}
                                       </span>
                                     ))}
                                   </div>
@@ -987,7 +984,12 @@ export default function VendorDashboard() {
               const maskedEmail = profileEmail
                 ? profileEmail.replace(
                     /^(.{3})([^@]*)(@.+)$/,
-                    (_, a, _b, c) => `${a}******${c}`,
+                    (
+                      _match: string,
+                      prefix: string,
+                      _hidden: string,
+                      suffix: string,
+                    ) => `${prefix}******${suffix}`,
                   )
                 : "";
               const initials = profileName

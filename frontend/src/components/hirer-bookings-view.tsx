@@ -5,7 +5,7 @@ import { getBookingStatusHeader } from "../lib/booking-helpers";
 import { Booking, BookingStatus, Venue } from "@/lib/common-datatypes";
 
 interface HirerBookingsViewProps {
-  bookings: Booking[] | null;
+  bookings: Booking[] | null | undefined;
   venues: Venue[];
   onCancelBooking: (bookingId: number) => void;
 }
@@ -22,7 +22,7 @@ export default function HirerBookingsView({
   const [cancelConfirmId, setCancelConfirmId] = useState<number | null>(null);
 
   // Show empty state
-  if (bookings === null || bookings.length === 0) {
+  if (!bookings || bookings.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center py-16 text-center">
         <p className="text-gray-400 text-sm font-medium">No bookings yet.</p>
@@ -60,6 +60,10 @@ export default function HirerBookingsView({
                 const venue = venues.filter(
                   (venue) => venue.id === booking.venueId,
                 )[0];
+
+                if (!venue) {
+                  return null;
+                }
 
                 // Check cancelled
                 const isCancelled =
