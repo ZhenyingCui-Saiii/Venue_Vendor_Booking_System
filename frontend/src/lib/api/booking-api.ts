@@ -84,15 +84,17 @@ type ApplicantResponse = {
 
 // Define booking api
 export const bookingApi = {
-  // Get all bookings 
+  // Get all bookings with different response type depending on user role
   getAll() {
     return apiRequest<ApiHirerBooking[] | ApiVendorBooking[]>("/bookings", { auth: true });
   },
 
+  // Get single booking with different response type depending on user role
   getOne(bookingId: number) {
     return apiRequest<ApiHirerBooking| ApiVendorBooking>(`/bookings/${bookingId}`, { auth: true });
   },
 
+  // Make booking for hirers
   create(payload: CreateBookingPayload) {
     return apiRequest<ApiHirerBooking>("/bookings", {
       method: "POST",
@@ -101,6 +103,7 @@ export const bookingApi = {
     });
   },
 
+  // Cancel booking for hirers
   cancel(bookingId: number) {
     return apiRequest<ApiHirerBooking>(`/bookings/${bookingId}/cancel`, {
       method: "PATCH",
@@ -108,6 +111,7 @@ export const bookingApi = {
     });
   },
 
+  // Confirm booking for vendors
   confirm(bookingId: number) {
     return apiRequest<ApiVendorBooking>(`/bookings/${bookingId}/confirm`, {
       method: "PATCH",
@@ -115,6 +119,7 @@ export const bookingApi = {
     });
   },
 
+  // Decline booking for vendors
   decline(bookingId: number) {
     return apiRequest<ApiVendorBooking>(`/bookings/${bookingId}/decline`, {
       method: "PATCH",
@@ -122,6 +127,7 @@ export const bookingApi = {
     });
   },
 
+  // Add vendor comment to booking for vendors
   addVendorComment(bookingId: number, payload: CreateVendorCommentPayload) {
     return apiRequest<VendorComment>(`/bookings/${bookingId}/vendor-comment`, {
       method: "PUT",
@@ -130,6 +136,7 @@ export const bookingApi = {
     });
   },
 
+  // Rate hirer from booking for vendors
   rateHirer(bookingId: number, payload: CreateRatingPayload) {
     return apiRequest<Rating>(`/bookings/${bookingId}/hirer-rating`, {
       method: "PUT",
@@ -138,6 +145,7 @@ export const bookingApi = {
     });
   },
 
+  // Review venue from booking for hirers
   reviewVenue(bookingId: number, payload: CreateRatingPayload) {
     return apiRequest<Rating>(`/bookings/${bookingId}/venue-review`, {
       method: "PUT",
@@ -146,12 +154,14 @@ export const bookingApi = {
     });
   },
 
+  // Get applicant of booking for vendors
   getApplicant(bookingId: number) {
     return apiRequest<ApplicantResponse>(`/bookings/${bookingId}/applicant`, {
       auth: true,
     });
   },
 
+  // Get applicant's compliance docs of booking for vendors
   getApplicantComplianceDocuments(bookingId: number) {
     return apiRequest<ComplianceDoc[]>(
       `/bookings/${bookingId}/applicant/compliance-documents`,
@@ -159,6 +169,7 @@ export const bookingApi = {
     );
   },
 
+  // Download applicant's compliance doc of booking for vendors
   downloadApplicantComplianceDocument(bookingId: number, documentId: number) {
     return apiDownload(
       `/bookings/${bookingId}/applicant/compliance-documents/${documentId}/download`,
