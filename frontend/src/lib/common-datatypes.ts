@@ -144,4 +144,5 @@ export interface VendorComment {
   bookingId: number;
   text: string;
   createdAt: string;
+  updatedAt: string;
 }
