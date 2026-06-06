@@ -36,7 +36,7 @@ router.get(
 );
 
 router.get(
-  "/utilization?range=week|month|all",
+  "/utilization",
   requireAuth,
   requireRole("vendor"),
   vendorReportController.getUtilization
