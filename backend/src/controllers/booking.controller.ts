@@ -19,6 +19,8 @@ import {
   LATE_BOOKING_CANCELLATION,
 } from "../utils/booking.util";
 import { LessThan, MoreThan } from "typeorm";
+import { calculateComplianceScore } from "../utils/compliance.util";
+import { ComplianceDocument } from "../entities/ComplianceDocument";
 
 export class BookingController {
   private bookingRepo = AppDataSource.getRepository(Booking);
@@ -26,6 +28,7 @@ export class BookingController {
   private userRepo = AppDataSource.getRepository(User);
   private blockedTimeslotRepo = AppDataSource.getRepository(BlockedTimeslot);
   private vendorCommentRepo = AppDataSource.getRepository(VendorComment);
+  private complianceDocsRepo = AppDataSource.getRepository(ComplianceDocument);
 
   getAll = async (req: Request, res: Response, next: NextFunction) => {
     if (!req.user) {
@@ -74,7 +77,41 @@ export class BookingController {
           },
         });
 
-        return res.json(bookings.map(toSafeBooking));
+        const enrichedBookings = await Promise.all(
+          bookings.map(async (booking) => {
+            const [completedPastHirerBookings, complianceDocs] = await Promise.all([
+              this.bookingRepo.find({
+                where: {
+                  hirer: { id: booking.hirer.id },
+                  status: "confirmed",
+                  endAt: LessThan(new Date()),
+                },
+                relations: { hirerRating: true },
+              }),
+              this.complianceDocsRepo.find({
+                where: { hirer: { id: booking.hirer.id } },
+              }),
+            ]);
+
+            const ratings = completedPastHirerBookings
+              .map((b) => b.hirerRating?.rating)
+              .filter((rating): rating is number => rating !== undefined);
+
+            return {
+              ...toSafeBooking(booking),
+              applicantSummary: {
+                averageHirerRating:
+                  ratings.length > 0
+                    ? ratings.reduce((sum, rating) => sum + rating, 0) / ratings.length
+                    : null,
+                  completedBookingsCount: completedPastHirerBookings.length,
+                  complianceScore: calculateComplianceScore(complianceDocs),
+              },
+            };
+          }),
+        );
+
+        return res.json(enrichedBookings);
       }
     } catch (error) {
       return next(error);
