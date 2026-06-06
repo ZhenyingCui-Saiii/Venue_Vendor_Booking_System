@@ -93,7 +93,7 @@ start\_at \< end\_at
 
 Constraints:  
 UNIQUE (hirer\_id, venue\_id)  
-UNIQUE (hirer\_id, rank\_order)  
+
 **ComplianceDocument**
 
 | Field | Type | Key / Constraint |
@@ -105,10 +105,11 @@ UNIQUE (hirer\_id, rank\_order)
 | mime\_type | NVARCHAR(100) | NOT NULL |
 | size\_bytes | INT | NOT NULL, CHECK size\_bytes \> 0 |
 | file\_data | VARBINARY(MAX) | NOT NULL |
-| score | INT | NOT NULL, CHECK score BETWEEN 0 AND 100 |
-| required | BIT | NOT NULL, DEFAULT 0 |
-| verified | BIT | NOT NULL, DEFAULT 0 |
 | uploaded\_at | DATETIME2 | NOT NULL, DEFAULT SYSDATETIME() |
+
+Constraints:
+UNIQUE (hirer\_id, document\_type)
+CHECK (size_bytes > 0)
 
 **HirerRating**
 
@@ -138,4 +139,7 @@ UNIQUE (hirer\_id, rank\_order)
 | booking\_id | INT | FK → Booking.booking\_id, NOT NULL |
 | text | NVARCHAR(MAX) | NOT NULL |
 | created\_at | DATETIME2 | NOT NULL, DEFAULT SYSDATETIME() |
+| updated\_at | DATETIME2 | NOT NULL, DEFAULT SYSDATETIME() |
 
+Constraints:
+UNIQUE (booking\_id)
