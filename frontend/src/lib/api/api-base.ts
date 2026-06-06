@@ -15,9 +15,9 @@ type RequestOptions = {
   headers?: HeadersInit;
 };
 
-/* Define generalized error type for api error 
+/* Define generalized error type for api error
  * responses to handle errors consistently
-*/
+ */
 export class ApiError extends Error {
   status: number;
   data: unknown;
@@ -40,7 +40,7 @@ function buildUrl(path: string): string {
  * Returns undefined for status 204.
  * Returns json object if included.
  * Else returns response text.
-*/
+ */
 async function parseResponse(response: Response): Promise<unknown> {
   if (response.status === 204) {
     return undefined;
@@ -58,7 +58,7 @@ async function parseResponse(response: Response): Promise<unknown> {
 /* Helper function for throwing ApiErrors.
  * Gets error message if given in response data.
  * Else returns fallback error message.
-*/
+ */
 function getErrorMessage(data: unknown, fallback: string): string {
   if (
     data &&
@@ -81,7 +81,7 @@ function getAuthToken(): string {
  * Sends request to given endpoint. Parses response
  * and throws ApiError if response is not ok. Returns
  * data given in response if
-*/
+ */
 export async function apiRequest<T>(
   path: string,
   { method = "GET", body, auth = false, headers }: RequestOptions = {},
@@ -132,11 +132,8 @@ export async function apiRequest<T>(
 
 /* Helper function for api downloads.
  * Used for compliance documents.
-*/
-export async function apiDownload(
-  path: string,
-  auth = true,
-): Promise<Blob> {
+ */
+export async function apiDownload(path: string, auth = true): Promise<Blob> {
   const headers = new Headers();
 
   // Set token
@@ -168,7 +165,7 @@ export async function apiDownload(
 /* Helper function for ApiErrors.
  * Returns error message if given error
  * has it. Else returns generalized error message.
-*/
+ */
 export function handleApiError(error: unknown): string {
   if (error instanceof ApiError) {
     return error.message;
