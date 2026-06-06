@@ -4,7 +4,6 @@ import { AppDataSource } from "../data-source";
 import { toSafeUser } from "../utils/user.util";
 import { Booking } from "../entities/Booking";
 import { LessThan } from "typeorm";
-import { toSafeBooking } from "../utils/booking.util";
 
 export class UserController {
   private userRepo = AppDataSource.getRepository(User);
@@ -57,9 +56,6 @@ export class UserController {
         order: { endAt: "DESC" },
       });
 
-      // Get total event count
-      const eventCount = completedPastBookings.length;
-
       // Get number of different venues
       const numDifferentVenues = new Set(
         completedPastBookings.map((b) => b.venue.address),
@@ -77,7 +73,7 @@ export class UserController {
       }
 
       return res.status(200).json({
-        averageRating,
+        averageRating: numRatings > 0 ? averageRating : null,
         totalEventCount: completedPastBookings.length,
         numDifferentVenues,
         completedPastBookings: completedPastBookings.map((b) => ({
