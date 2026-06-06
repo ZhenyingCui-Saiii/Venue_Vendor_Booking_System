@@ -33,6 +33,7 @@ export function writeStorage<T>(key: string, value: T) {
 
 // Constant for used storage keys
 export const storageKeys = {
+  authToken: "vv_token",
   currentUser: "vv_current_user",
   venues: "vv_venues",
   users: "vv_users",
