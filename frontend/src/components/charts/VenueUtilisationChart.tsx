@@ -1,20 +1,20 @@
 // Chart only — SVG line chart, data comes from parent
 import { useState } from "react";
 
-export type UtilisationFilter = "week" | "month" | "all";
+export type UtilizationFilter = "week" | "month" | "all";
 
-export interface UtilisationDataPoint {
+export interface UtilizationDataPoint {
   label: string;
   value: number;
 }
 
-interface VenueUtilisationChartProps {
-  data?: Partial<Record<UtilisationFilter, UtilisationDataPoint[]>>;
+interface VenueUtilizationChartProps {
+  data?: Partial<Record<UtilizationFilter, UtilizationDataPoint[]>>;
   title?: string;
 }
 
 // Simple fallback
-const SAMPLE: Record<UtilisationFilter, UtilisationDataPoint[]> = {
+const SAMPLE: Record<UtilizationFilter, UtilizationDataPoint[]> = {
   week: [
     { label: "Mon", value: 3 },
     { label: "Tue", value: 6 },
@@ -47,11 +47,11 @@ const PAD_Y = 10;
 const CHART_W = W - PAD_X * 2;
 const CHART_H = H - PAD_Y * 2;
 
-export default function VenueUtilisationChart({
+export default function VenueUtilizationChart({
   data,
-  title = "Venue utilisation",
-}: VenueUtilisationChartProps) {
-  const [filter, setFilter] = useState<UtilisationFilter>("month");
+  title = "Venue utilization",
+}: VenueUtilizationChartProps) {
+  const [filter, setFilter] = useState<UtilizationFilter>("month");
 
   // Data comes from parent, fall back to sample
   const source = data ?? SAMPLE;
@@ -94,7 +94,7 @@ export default function VenueUtilisationChart({
 
         {/* Time filter */}
         <div className="flex gap-1">
-          {(["week", "month", "all"] as UtilisationFilter[]).map((f) => (
+          {(["week", "month", "all"] as UtilizationFilter[]).map((f) => (
             <button
               key={f}
               type="button"
