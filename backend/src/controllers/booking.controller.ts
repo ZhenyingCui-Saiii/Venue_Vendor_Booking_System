@@ -80,7 +80,11 @@ export class BookingController {
         const enrichedBookings = await Promise.all(
           bookings.map(async (booking) => ({
             ...toSafeVendorBooking(booking),
-            applicantSummary: await getApplicantSummary(booking.hirer.id, this.bookingRepo, this.complianceDocsRepo),
+            applicantSummary: await getApplicantSummary(
+              booking.hirer.id,
+              this.bookingRepo,
+              this.complianceDocsRepo,
+            ),
           })),
         );
 
@@ -159,7 +163,11 @@ export class BookingController {
 
         return res.json({
           ...toSafeVendorBooking(booking),
-          applicantSummary: await getApplicantSummary(booking.hirer.id, this.bookingRepo, this.complianceDocsRepo),
+          applicantSummary: await getApplicantSummary(
+            booking.hirer.id,
+            this.bookingRepo,
+            this.complianceDocsRepo,
+          ),
         });
       }
     } catch (error) {
