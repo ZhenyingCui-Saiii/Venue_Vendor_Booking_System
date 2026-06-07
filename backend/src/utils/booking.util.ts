@@ -92,10 +92,10 @@ type ApplicantSummary = {
   complianceScore: number;
 };
 
-export async function getApplicantSummary (
+export async function getApplicantSummary(
   hirerId: number,
   bookingRepo: Repository<Booking>,
-  complianceRepo: Repository<ComplianceDocument>
+  complianceRepo: Repository<ComplianceDocument>,
 ): Promise<ApplicantSummary> {
   const now = new Date();
 
@@ -130,7 +130,7 @@ export async function getApplicantSummary (
     completedBookingsCount: completedPastHirerBookings.length,
     complianceScore: calculateComplianceScore(complianceDocs),
   };
-};
+}
 
 // Constant to define late booking cancellation
 export const LATE_BOOKING_CANCELLATION = 14;
