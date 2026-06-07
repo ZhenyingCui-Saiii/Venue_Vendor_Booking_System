@@ -1,21 +1,23 @@
 import { Booking } from "../entities/Booking";
 import { Venue } from "../entities/Venue";
 
+export type HirerTally = {
+  hirerId: number;
+  name: string;
+  applicationCount: number;
+  confirmedCount: number;
+  declinedCount: number;
+  cancelledCount: number;
+  pendingCount: number;
+};
+
 export function venuesWithBookingsCountAndHirers(
   venues: Venue[],
   bookings: Booking[],
 ): {
   venueId: number;
   venueName: string;
-  hirers: {
-    hirerId: number;
-    name: string;
-    applicationCount: number;
-    confirmedCount: number;
-    declinedCount: number;
-    cancelledCount: number;
-    pendingCount: number;
-  }[];
+  hirers: HirerTally[];
 }[] {
   return venues.map((venue) => {
     // Filter bookings for this venue
@@ -25,8 +27,6 @@ export function venuesWithBookingsCountAndHirers(
 
     // Generate map for hirer tallies for this venue
     const hirerTallies = createHirerTalliesMap(venueBookings);
-
-
 
     /* Return venue id and name with hirers including
      * hirer tallies sorted by application count and then
@@ -44,15 +44,9 @@ export function venuesWithBookingsCountAndHirers(
   });
 }
 
-export function hirerBookingsAcrossAllVenues(bookings: Booking[]): {
-  hirerId: number;
-  name: string;
-  applicationCount: number;
-  confirmedCount: number;
-  declinedCount: number;
-  cancelledCount: number;
-  pendingCount: number;
-}[] {
+export function hirerBookingsAcrossAllVenues(
+  bookings: Booking[],
+): HirerTally[] {
   // Get hirer tallies map
   const hirerTallies = createHirerTalliesMap(bookings);
 
@@ -65,28 +59,9 @@ export function hirerBookingsAcrossAllVenues(bookings: Booking[]): {
   return hirers;
 }
 
-function createHirerTalliesMap(bookings: Booking[]): Map<number, {
-  hirerId: number,
-  name: string,
-  applicationCount: number,
-  confirmedCount: number,
-  declinedCount: number,
-  cancelledCount: number,
-  pendingCount: number,
-}> {
-    // Create hirerTallies map
-  const hirerTallies = new Map<
-    number,
-    {
-      hirerId: number;
-      name: string;
-      applicationCount: number;
-      confirmedCount: number;
-      declinedCount: number;
-      cancelledCount: number;
-      pendingCount: number;
-    }
-  >();
+function createHirerTalliesMap(bookings: Booking[]): Map<number, HirerTally> {
+  // Create hirerTallies map
+  const hirerTallies = new Map<number, HirerTally>();
 
   // Go through all bookings
   for (const booking of bookings) {
@@ -129,33 +104,9 @@ function createHirerTalliesMap(bookings: Booking[]): Map<number, {
 }
 
 export function hirerActivity(bookings: Booking[]): {
-  mostActive: {
-    hirerId: number;
-    name: string;
-    applicationCount: number;
-    confirmedCount: number;
-    declinedCount: number;
-    cancelledCount: number;
-    pendingCount: number;
-  }[];
-  leastActive: {
-    hirerId: number;
-    name: string;
-    applicationCount: number;
-    confirmedCount: number;
-    declinedCount: number;
-    cancelledCount: number;
-    pendingCount: number;
-  }[];
-  hirers: {
-    hirerId: number;
-    name: string;
-    applicationCount: number;
-    confirmedCount: number;
-    declinedCount: number;
-    cancelledCount: number;
-    pendingCount: number;
-  }[];
+  mostActive: HirerTally[];
+  leastActive: HirerTally[];
+  hirers: HirerTally[];
 } {
   // Create hirerTallies map
   const hirerTallies = createHirerTalliesMap(bookings);
