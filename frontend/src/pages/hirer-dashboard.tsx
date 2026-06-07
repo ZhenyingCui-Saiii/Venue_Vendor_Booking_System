@@ -412,11 +412,11 @@ export default function HirerDashboard() {
   const handleSignOut = async () => {
     try {
       await authApi.signOut();
-      
+
       router.push("/sign-in");
     } catch {
       alert("Signing out failed. Try again later.");
-    } 
+    }
   };
 
   // Upload doc
