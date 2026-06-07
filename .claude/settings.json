@@ -1,7 +1,8 @@
 {
   "permissions": {
     "allow": [
-      "Read(//c/Users/pei/Desktop/a2-fwp-pra01-01-tue-5-30pm-han-term-2/frontend/src/lib/api/**)"
+      "Read(//c/Users/pei/Desktop/a2-fwp-pra01-01-tue-5-30pm-han-term-2/frontend/src/lib/api/**)",
+      "Bash(npm test *)"
     ]
   }
 }
