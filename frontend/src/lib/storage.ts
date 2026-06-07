@@ -35,15 +35,4 @@ export function writeStorage<T>(key: string, value: T) {
 export const storageKeys = {
   authToken: "vv_token",
   currentUser: "vv_current_user",
-  venues: "vv_venues",
-  users: "vv_users",
-  hirerFavourites: (hirerId: number) => `vv_hirer_favourites_${hirerId}`,
-  hirerBookings: (hirerId: number) => `vv_hirer_bookings_${hirerId}`,
-  applications: "vv_applications",
-  hireHistory: "vv_hire_history",
-  documents: "vv_documents",
-  vendorNotes: "vv_comments",
-  blockedDates: "vv_blocked_dates",
-  hirerComplianceDocs: (hirerId: number) =>
-    `vv_hirer_compliance_docs_${hirerId}`,
 };
