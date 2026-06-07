@@ -58,7 +58,7 @@ export type ApplicantSummary = {
 }
 
 // Define applicant response type for vendors
-type ApplicantResponse = {
+export type ApplicantResponse = {
   hirerProfile: User;
   venueName: string;
   location: string;

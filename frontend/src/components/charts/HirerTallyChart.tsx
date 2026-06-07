@@ -24,7 +24,7 @@ export default function HirerTallyChart({
   title = "Hirer tally",
 }: HirerTallyChartProps) {
   // Data comes from parent
-  const data = hirers && hirers.length > 0 ? hirers : SAMPLE;
+  const data = hirers ?? SAMPLE;
   const max = Math.max(...data.map((d) => d.total), 1);
 
   if (data.length === 0) {

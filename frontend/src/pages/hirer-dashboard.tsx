@@ -61,6 +61,7 @@ export default function HirerDashboard() {
   // States for venues
   const [venues, setVenues] = useState<Venue[]>([]);
   const [venuesLoaded, setVenuesLoaded] = useState<boolean>(true);
+  const [venuesFetchLoading, setVenuesFetchLoading] = useState(false);
 
   // States for favourites
   const [favouriteVenueIds, setFavouriteVenueIds] = useState<number[]>([]);
@@ -69,6 +70,7 @@ export default function HirerDashboard() {
   // States for bookings
   const [bookings, setBookings] = useState<ApiHirerBooking[]>([]);
   const [bookingsLoaded, setBookingsLoaded] = useState<boolean>(false);
+  const [bookingsFetchLoading, setBookingsFetchLoading] = useState(false);
 
   // States for compliance docs
   const [complianceDocs, setComplianceDocs] = useState<ComplianceDoc[]>([]);
@@ -86,9 +88,6 @@ export default function HirerDashboard() {
 
   // Booking success message
   const [successMessage, setSuccessMessage] = useState("");
-
-  // Venues loading state
-  const [venuesFetchLoading, setVenuesFetchLoading] = useState(false);
 
   // Load user
   useEffect(() => {
@@ -156,9 +155,6 @@ export default function HirerDashboard() {
       ignore = true;
     };
   }, []);
-
-  // Bookings loading state
-  const [bookingsFetchLoading, setBookingsFetchLoading] = useState(false);
 
   // Get my bookings
   useEffect(() => {

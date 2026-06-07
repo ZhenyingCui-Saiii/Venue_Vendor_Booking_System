@@ -1,120 +1,174 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/router";
-import { storageKeys, readStorage, writeStorage } from "@/lib/storage";
-import { useLocalStorageState } from "@/lib/custom-hooks";
+import { storageKeys, readStorage } from "@/lib/storage";
 import {
-  HireRecord,
   ComplianceDoc,
   VendorComment,
   BlockedTimeslot,
-  Application,
+  User,
+  Venue,
+  REQUIRED_COMPLIANCE_DOCUMENTS,
+  REQUIRED_COMPLIANCE_DOCUMENT_TYPES,
 } from "@/lib/common-datatypes";
+import { userApi } from "@/lib/api/user-api";
+import { venueApi } from "@/lib/api/venue-api";
+import {
+  ApiVendorBooking,
+  ApplicantResponse,
+  bookingApi,
+} from "@/lib/api/booking-api";
+import {
+  CombinedHirerTalliesResponse,
+  HirerActivityResponse,
+  vendorReportApi,
+  VendorReportSummaryResponse,
+  VenueHirerTalliesResponse,
+  VenueUtilizationResponse,
+} from "@/lib/api/vendor-report-api";
+import VenueUtilisationChart, {
+  UtilizationDataPoint,
+  UtilizationFilter,
+} from "@/components/charts/VenueUtilisationChart";
+import { blockedTimeslotApi } from "@/lib/api/blocked-timeslot-api";
+import VenueBookingBarChart from "@/components/charts/VenueBookingBarChart";
+import HirerTallyChart from "@/components/charts/HirerTallyChart";
+import ActiveHirersChart from "@/components/charts/ActiveHirersChart";
+import { authApi } from "@/lib/api/auth-api";
 
 const navItems = [
   { key: "overview", label: "Overview" },
   { key: "profile", label: "Edit Profile" },
   { key: "applicants", label: "Applicants" },
   { key: "history", label: "Hire History" },
-  { key: "documents", label: "Documents" },
   { key: "comments", label: "Comments & Notes" },
   { key: "approvals", label: "Booking Approvals" },
 ];
 
-const venueImageMap: Record<string, string> = {
-  "Wedding Venue North": "/images/ibrahim-boran-m8YjB0noWiY-unsplash.jpg",
-  "Concert Venue South": "/images/seth-reese-lA2qXhn4L2A-unsplash.jpg",
-  "Conference Venue West": "/images/evangeline-shaw-nwLTVwb7DbU-unsplash.jpg",
+type UtilizationChartData = Record<UtilizationFilter, UtilizationDataPoint[]>;
+
+const EMPTY_UTILIZATION: UtilizationChartData = {
+  week: [],
+  month: [],
+  all: [],
 };
 
-const venueLocationMap: Record<string, string> = {
-  "Wedding Venue North": "57 Flemington Rd, North Melbourne VIC 3051",
-  "Concert Venue South": "315 Clarendon St, South Melbourne VIC 3205",
-  "Conference Venue West": "432 Church St, Richmond VIC 3121",
-};
-
-function loadProfile() {
-  if (typeof window === "undefined")
-    return {
-      vendorName: "Vendor",
-      name: "",
-      phone: "",
-      bio: "",
-      email: "",
-      avatar: "",
-    };
-  try {
-    const p = readStorage<any>(storageKeys.currentUser, null);
-    if (!p)
-      return {
-        vendorName: "Vendor",
-        name: "",
-        phone: "",
-        bio: "",
-        email: "",
-        avatar: "",
-      };
-    let phone = p.phone || "";
-    let bio = "";
-    let avatar = p.avatar || "";
-    if (p.email) {
-      const users = readStorage<any[]>(storageKeys.users, []);
-      const found = users.find((u: { email: string }) => u.email === p.email);
-      if (found) {
-        if (found.phone) phone = found.phone;
-        if (found.bio) bio = found.bio;
-        if (found.avatar) avatar = found.avatar;
-      }
-    }
-    return {
-      vendorName: p.name || "Vendor",
-      name: p.name || "",
-      phone,
-      bio,
-      email: p.email || "",
-      avatar,
-    };
-  } catch {
-    return {
-      vendorName: "Vendor",
-      name: "",
-      phone: "",
-      bio: "",
-      email: "",
-      avatar: "",
-    };
+function formatUtilizationPeriod(range: UtilizationFilter, period: string) {
+  if (range === "week") {
+    return new Date(`${period}T00:00:00`).toLocaleDateString("en-AU", {
+      weekday: "short",
+    });
+  } else if (range === "month") {
+    return new Date(`${period}T00:00:00`).toLocaleDateString("en-AU", {
+      day: "2-digit",
+      month: "short",
+    });
+  } else {
+    return new Date(`${period}-01T00:00:00`).toLocaleDateString("en-AU", {
+      month: "short",
+      year: "2-digit",
+    });
   }
+}
+
+function toUtilizationChartPoints(
+  range: UtilizationFilter,
+  response: VenueUtilizationResponse,
+): UtilizationDataPoint[] {
+  const totalsByPeriod = new Map<string, number>();
+
+  for (const venue of response) {
+    for (const entry of venue.utilization) {
+      totalsByPeriod.set(
+        entry.period,
+        (totalsByPeriod.get(entry.period) ?? 0) + entry.bookedHours,
+      );
+    }
+  }
+
+  return Array.from(totalsByPeriod.entries())
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([period, value]) => ({
+      label: formatUtilizationPeriod(range, period),
+      value,
+    }));
 }
 
 export default function VendorDashboard() {
   const router = useRouter();
+
   const [sectionState, setActiveSection] = useState("overview");
+
   const activeSection =
     (router.query.section as string | undefined) ?? sectionState;
-  const [vendorName, setVendorName] = useState(() => loadProfile().vendorName);
 
-  // TODO: Acquire open applications via bookings that are still pending
-  // and acquire hirer record by bookings from the past (endAt > now() && status===confirmed).
-  // Acquire hirer compliance docs info via bookings (hirerId is given).
-  // Acquire vendor comments via VendorComment table, where booking id is given.
-  // Acquire blocked timeslots from BlcokedTimeslot table, where venue id is given.
+  // States for current user
+  const [currentUser, setCurrentUser] = useState<User | null>(null);
+  const [currentUserLoaded, setCurrentUserLoaded] = useState(false);
 
-  
-  const { value: applications, setValue: setApplications } =
-    useLocalStorageState<Application[]>(
-      storageKeys.applications, []
-    );
-  const { value: history } = useLocalStorageState<HireRecord[]>(
-    storageKeys.hireHistory, []
+  // States for venues
+  const [venues, setVenues] = useState<Venue[]>([]);
+  const [venuesLoaded, setVenuesLoaded] = useState<boolean>(false);
+  const [venuesFetchLoading, setVenuesFetchLoading] = useState(false);
+
+  // States for bookings
+  const [bookings, setBookings] = useState<ApiVendorBooking[]>([]);
+  const [bookingsLoaded, setBookingsLoaded] = useState<boolean>(false);
+  const [bookingsFetchLoading, setBookingsFetchLoading] =
+    useState<boolean>(false);
+  const pendingBookings = bookings.filter((b) => b.status === "pending");
+  const confirmedBookings = bookings.filter((b) => b.status === "confirmed");
+  const pastBookings = bookings.filter(
+    (b) => b.status === "confirmed" && new Date(b.endAt) < new Date(),
   );
-  const { value: documents } = useLocalStorageState<ComplianceDoc[]>(
-    storageKeys.documents, []);
-  const { value: comments, setValue: setComments } = useLocalStorageState<
-    VendorComment[]
-  >(storageKeys.vendorNotes, []);
-  const { value: blockedDates, setValue: setBlockedDates } =
-    useLocalStorageState<BlockedTimeslot[]>(storageKeys.blockedDates, []);
-  
+  const bookingsWithComments = bookings.filter((b) => b.vendorComment);
+
+  const [applicantDetailsByBookingId, setApplicantDetailsByBookingId] =
+    useState<Record<number, ApplicantResponse>>({});
+
+  // States for blocked timeslots
+  const [blockedTimeslots, setBlockedTimeslots] = useState<BlockedTimeslot[]>(
+    [],
+  );
+  const [blockedTimeslotsLoaded, setBlockedTimeslotsLoaded] =
+    useState<boolean>(false);
+  const [blockedTimeslotsFetchLoading, setBlockedTimeslotsFetchLoading] =
+    useState<boolean>(false);
+
+  // States for reports
+  const [summary, setSummary] = useState<VendorReportSummaryResponse | null>(
+    null,
+  );
+  const [summaryLoaded, setSummaryLoaded] = useState<boolean>(false);
+  const [summaryFetchLoading, setSummaryFetchLoading] =
+    useState<boolean>(false);
+
+  const [combinedTallies, setCombinedTallies] =
+    useState<CombinedHirerTalliesResponse>([]);
+  const [combinedTalliesLoaded, setCombinedTalliesLoaded] =
+    useState<boolean>(false);
+  const [combinedTalliesFetchLoading, setCombinedTalliesFetchLoading] =
+    useState<boolean>(false);
+
+  const [hirerActivity, setHirerActivity] =
+    useState<HirerActivityResponse | null>(null);
+  const [hirerActivityLoaded, setHirerActivityLoaded] =
+    useState<boolean>(false);
+  const [hirerActivityFetchLoading, setHirerActivityFetchLoading] =
+    useState<boolean>(false);
+
+  const [venueTallies, setVenueTallies] = useState<VenueHirerTalliesResponse>(
+    [],
+  );
+  const [venueTalliesLoaded, setVenueTalliesLoaded] = useState<boolean>(false);
+  const [venueTalliesFetchLoading, setVenueTalliesFetchLoading] =
+    useState<boolean>(false);
+
+  const [utilization, setUtilization] =
+    useState<UtilizationChartData>(EMPTY_UTILIZATION);
+  const [utilizationLoaded, setUtilizationLoaded] = useState<boolean>(false);
+  const [utilizationFetchLoading, setUtilizationFetchLoading] =
+    useState<boolean>(false);
 
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [confirmMsg, setConfirmMsg] = useState<{
@@ -127,124 +181,484 @@ export default function VendorDashboard() {
     null,
   );
   const [blockForm, setBlockForm] = useState({
-    venue: Object.keys(venueImageMap)[0],
-    from: "",
-    to: "",
+    venueId: "",
+    startAt: "",
+    endAt: "",
+    reason: "Maintenance",
   });
 
-  const [profileName, setProfileName] = useState(() => loadProfile().name);
-  const [profilePhone, setProfilePhone] = useState(() => loadProfile().phone);
-  const [profileBio, setProfileBio] = useState(() => loadProfile().bio);
-  const [profileEmail, setProfileEmail] = useState(() => loadProfile().email);
-  const [profileAvatar, setProfileAvatar] = useState(
-    () => loadProfile().avatar,
-  );
+  type BlockReasonOption = "Maintenance" | "External event" | "Custom";
+  
+  const [blockReasonOption, setBlockReasonOption] = useState<BlockReasonOption>("Maintenance");
+
+  // User profile states
+  const [firstName, setFirstName] = useState("");
+  const [lastName, setLastName] = useState("");
+  const [phone, setPhone] = useState("");
+  const [bio, setBio] = useState("");
+  const [email, setEmail] = useState("");
+  const [avatar, setAvatar] = useState<string | null>(null);
+  const [joinedDate, setJoinedDate] = useState("");
+  // Editing states
   const [profileMsg, setProfileMsg] = useState<{
     text: string;
     ok: boolean;
   } | null>(null);
 
-  const selected = applications.find((a) => a.id === selectedId) ?? null;
+  // Load user
+  useEffect(() => {
+    const user = readStorage<User | null>(storageKeys.currentUser, null);
+    setCurrentUser(user);
+    setCurrentUserLoaded(true);
+  }, []);
 
-  const updateStatus = (id: number, status: "approved" | "rejected") => {
-    const updated = applications.map((a) =>
-      a.id === id ? { ...a, status } : a,
-    );
-    setApplications(updated);
-    setConfirmMsg({
-      text:
-        status === "approved"
-          ? `Booking approved for ${updated.find((a) => a.id === id)?.name}.`
-          : `Application rejected for ${updated.find((a) => a.id === id)?.name}.`,
-      ok: status === "approved",
+  // Get venues
+  useEffect(() => {
+    let ignore = false;
+
+    async function fetchVenues() {
+      setVenuesLoaded(false);
+      setVenuesFetchLoading(true);
+
+      try {
+        const res = await venueApi.getMine();
+
+        if (ignore) return;
+
+        setVenues(res);
+      } finally {
+        if (!ignore) {
+          setVenuesLoaded(true);
+          setVenuesFetchLoading(false);
+        }
+      }
+    }
+
+    fetchVenues();
+
+    return () => {
+      ignore = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!blockForm.venueId && venues.length > 0) {
+      setBlockForm((form) => ({ ...form, venueId: String(venues[0].id) }));
+    }
+  }, [venues, blockForm.venueId]);
+
+  // Load profile
+  useEffect(() => {
+    let ignore = false;
+
+    async function loadProfile() {
+      try {
+        const res = await userApi.getMe();
+
+        if (ignore) return;
+
+        const user = res;
+        // Map user fields
+        setFirstName(String(user.firstName ?? user.firstName ?? ""));
+        setLastName(String(user.lastName ?? user.lastName ?? ""));
+        setPhone(String(user.phone ?? ""));
+        setBio(String(user.bio ?? ""));
+        setEmail(String(user.email ?? ""));
+        setAvatar((user.avatarUrl ?? user.avatarUrl ?? null) as string | null);
+        setJoinedDate(String(user.createdAt ?? user.createdAt ?? ""));
+
+        setCurrentUser(res);
+        return;
+      } catch {
+        // Local fallback
+      }
+    }
+
+    loadProfile();
+
+    return () => {
+      ignore = true;
+    };
+  }, []);
+
+  // Get my bookings
+  useEffect(() => {
+    let ignore = false;
+
+    async function fetchBookings() {
+      setBookingsLoaded(false);
+      setBookingsFetchLoading(true);
+
+      try {
+        const res = await bookingApi.getVendorBookings();
+
+        if (!ignore) setBookings(res);
+      } catch {
+        alert("Fetching bookings failed");
+      } finally {
+        if (!ignore) {
+          setBookingsLoaded(true);
+          setBookingsFetchLoading(false);
+        }
+      }
+    }
+
+    fetchBookings();
+
+    return () => {
+      ignore = true;
+    };
+  }, []);
+
+  // Get my blocked timeslots
+  useEffect(() => {
+    if (!venuesLoaded) return;
+
+    let ignore = false;
+
+    async function fetchBlockedTimeslots() {
+      setBlockedTimeslotsLoaded(false);
+      setBlockedTimeslotsFetchLoading(true);
+
+      try {
+        const res = await Promise.all(
+          venues.map((venue) => blockedTimeslotApi.getAll(venue.id)),
+        );
+
+        if (!ignore) setBlockedTimeslots(res.flat());
+      } catch {
+        alert("Fetching blocked timeslots failed");
+      } finally {
+        if (!ignore) {
+          setBlockedTimeslotsLoaded(true);
+          setBlockedTimeslotsFetchLoading(false);
+        }
+      }
+    }
+
+    fetchBlockedTimeslots();
+
+    return () => {
+      ignore = true;
+    };
+  }, [venuesLoaded, venues]);
+
+  // Load applicant details for pending bookings when entering applicants section
+  useEffect(() => {
+    if (activeSection !== "applicants") return;
+
+    pendingBookings.forEach((booking) => {
+      void loadApplicantDetails(booking.id);
     });
-    setTimeout(() => setConfirmMsg(null), 3000);
+  }, [activeSection, pendingBookings]);
+
+  // Load applicant details for confirmed bookings when entering approvals section
+  useEffect(() => {
+    if (activeSection !== "approvals") return;
+
+    confirmedBookings.forEach((booking) => {
+      void loadApplicantDetails(booking.id);
+    });
+  }, [activeSection, confirmedBookings]);
+
+  // Get my summary
+  useEffect(() => {
+    let ignore = false;
+
+    async function fetchSummary() {
+      setSummaryLoaded(false);
+      setSummaryFetchLoading(true);
+
+      try {
+        const res = await vendorReportApi.summary();
+
+        if (ignore) return;
+
+        setSummary(res);
+
+        // Local fallback
+      } catch {
+        // Local fallback
+      } finally {
+        if (!ignore) {
+          setSummaryLoaded(true);
+          setSummaryFetchLoading(false);
+        }
+      }
+    }
+
+    fetchSummary();
+
+    return () => {
+      ignore = true;
+    };
+  }, []);
+
+  // Get my combined tallies
+  useEffect(() => {
+    let ignore = false;
+
+    async function fetchCombinedTallies() {
+      setCombinedTalliesLoaded(false);
+      setCombinedTalliesFetchLoading(true);
+
+      try {
+        const res = await vendorReportApi.combinedHirerTallies();
+
+        if (ignore) return;
+
+        setCombinedTallies(res);
+
+        // Local fallback
+      } catch {
+        // Local fallback
+      } finally {
+        if (!ignore) {
+          setCombinedTalliesLoaded(true);
+          setCombinedTalliesFetchLoading(false);
+        }
+      }
+    }
+
+    fetchCombinedTallies();
+
+    return () => {
+      ignore = true;
+    };
+  }, []);
+
+  // Get my hirer activity
+  useEffect(() => {
+    let ignore = false;
+
+    async function fetchHirerActivity() {
+      setHirerActivityLoaded(false);
+      setHirerActivityFetchLoading(true);
+
+      try {
+        const res = await vendorReportApi.hirerActivity();
+
+        if (ignore) return;
+
+        setHirerActivity(res);
+
+        // Local fallback
+      } catch {
+        // Local fallback
+      } finally {
+        if (!ignore) {
+          setHirerActivityLoaded(true);
+          setHirerActivityFetchLoading(false);
+        }
+      }
+    }
+
+    fetchHirerActivity();
+
+    return () => {
+      ignore = true;
+    };
+  }, []);
+
+  // Get my venue tallies
+  useEffect(() => {
+    let ignore = false;
+
+    async function fetchVenueTallies() {
+      setVenueTalliesLoaded(false);
+      setVenueTalliesFetchLoading(true);
+
+      try {
+        const res = await vendorReportApi.venueHirerTallies();
+
+        if (ignore) return;
+
+        setVenueTallies(res);
+
+        // Local fallback
+      } catch {
+        // Local fallback
+      } finally {
+        if (!ignore) {
+          setVenueTalliesLoaded(true);
+          setVenueTalliesFetchLoading(false);
+        }
+      }
+    }
+
+    fetchVenueTallies();
+
+    return () => {
+      ignore = true;
+    };
+  }, []);
+
+  // Get my venue utilization
+  useEffect(() => {
+    let ignore = false;
+
+    async function fetchUtilization() {
+      setUtilizationLoaded(false);
+      setUtilizationFetchLoading(true);
+
+      try {
+        const [weekRes, monthRes, allRes] = await Promise.all([
+          vendorReportApi.utilization("week"),
+          vendorReportApi.utilization("month"),
+          vendorReportApi.utilization("all"),
+        ]);
+
+        if (!ignore) {
+          setUtilization({
+            week: toUtilizationChartPoints("week", weekRes),
+            month: toUtilizationChartPoints("month", monthRes),
+            all: toUtilizationChartPoints("all", allRes),
+          });
+        }
+      } catch {
+        if (!ignore) setUtilization(EMPTY_UTILIZATION);
+      } finally {
+        if (!ignore) {
+          setUtilizationLoaded(true);
+          setUtilizationFetchLoading(false);
+        }
+      }
+    }
+
+    fetchUtilization();
+
+    return () => {
+      ignore = true;
+    };
+  }, []);
+
+  // Load details of applicant
+  const loadApplicantDetails = async (bookingId: number) => {
+    if (applicantDetailsByBookingId[bookingId]) return;
+
+    try {
+      const res = await bookingApi.getApplicant(bookingId);
+
+      setApplicantDetailsByBookingId((prev) => ({
+        ...prev,
+        [bookingId]: res,
+      }));
+    } catch {
+      alert("Fetching applicant details failed");
+    }
   };
 
   // save note for applicant, one note per person only
-  const saveNote = (app: Application) => {
-    const text = (noteDrafts[app.id] || "").trim();
+  const saveNote = async (booking: ApiVendorBooking) => {
+    const text = (noteDrafts[booking.id] || "").trim();
     if (!text) return;
-    const updated = comments.filter((c) => c.bookingId !== app.id);
-    const newComment: VendorComment = {
-      id: Date.now(),
-      bookingId: app.id,
-      text,
-      createdAt: new Date().toLocaleDateString(),
-      updatedAt: new Date().toLocaleDateString(),
-    };
-    const next = [...updated, newComment];
-    setComments(next);
-    setNoteDrafts((d) => ({ ...d, [app.id]: "" }));
-  };
 
-  const confirmBooking = (id: number) => {
-    const updated = applications.map((a) =>
-      a.id === id ? { ...a, confirmed: true } : a,
-    );
-    setApplications(updated);
-    setConfirmMsg({
-      text: `Booking confirmed for ${updated.find((a) => a.id === id)?.name}.`,
-      ok: true,
-    });
-    setTimeout(() => setConfirmMsg(null), 3000);
-  };
+    try {
+      const res = await bookingApi.addVendorComment(booking.id, { text });
 
-  const addBlockedDate = () => {
-    if (!blockForm.from || !blockForm.to) return;
-    const entry: BlockedTimeslot = {
-      id: Date.now(),
-      venueId: Number(blockForm.venue),
-      startAt: blockForm.from,
-      endAt: blockForm.to,
-      createdAt: new Date().toDateString(),
-    };
-    const next = [...blockedDates, entry];
-    setBlockedDates(next);
-    setBlockForm((f) => ({ ...f, from: "", to: "" }));
-  };
-
-  const removeBlockedDate = (id: number) => {
-    setBlockedDates(blockedDates.filter((b) => b.id !== id));
-  };
-
-  const saveProfile = () => {
-    const name = profileName.trim();
-    if (!name) {
-      setProfileMsg({ text: "Name cannot be empty.", ok: false });
-      setTimeout(() => setProfileMsg(null), 3000);
-      return;
-    }
-    const base = readStorage<any>(storageKeys.currentUser, {});
-    writeStorage(storageKeys.currentUser, {
-      ...base,
-      name,
-      phone: profilePhone.trim(),
-      bio: profileBio.trim(),
-      avatar: profileAvatar,
-    });
-
-    if (profileEmail) {
-      const users = readStorage<any[]>(storageKeys.users, []);
-      writeStorage(
-        storageKeys.users,
-        users.map((u: { email: string }) =>
-          u.email === profileEmail
-            ? {
-                ...u,
-                name,
-                phone: profilePhone.trim(),
-                bio: profileBio.trim(),
-                avatar: profileAvatar,
-              }
-            : u,
+      setBookings((prev) =>
+        prev.map((b) =>
+          b.id === booking.id ? { ...b, vendorComment: res } : b,
         ),
       );
+    } catch {
+      alert("Saving comment failed");
+    } finally {
+      setNoteDrafts((d) => ({ ...d, [booking.id]: "" }));
+    }
+  };
+
+  const confirmBooking = async (bookingId: number) => {
+    try {
+      const res = await bookingApi.confirm(bookingId);
+
+      setBookings((prev) =>
+        prev.map((booking) => (booking.id === bookingId ? res : booking)),
+      );
+    } catch {
+      alert("Confirming booking failed");
+    }
+  };
+
+  const declineBooking = async (bookingId: number) => {
+    try {
+      const res = await bookingApi.decline(bookingId);
+
+      setBookings((prev) =>
+        prev.map((booking) => (booking.id === bookingId ? res : booking)),
+      );
+    } catch {
+      alert("Declining booking failed");
+    }
+  };
+
+  const addBlockedTimeslot = async () => {
+    const venueId = Number(blockForm.venueId);
+
+    if (!venueId || !blockForm.startAt || !blockForm.endAt) return;
+
+    try {
+      const res = await blockedTimeslotApi.create(venueId, {
+        startAt: blockForm.startAt,
+        endAt: blockForm.endAt,
+        reason: blockForm.reason.trim() || undefined,
+      });
+
+      setBlockedTimeslots((prev) => [...prev, res]);
+      setBlockForm((form) => ({
+        ...form,
+        startAt: "",
+        endAt: "",
+        reason: "",
+      }));
+    } catch {
+      alert("Adding blocked timeslot failed");
+      return;
+    }
+  };
+
+  const removeBlockedTimeslot = async (venueId: number, id: number) => {
+    try {
+      const res = await blockedTimeslotApi.remove(venueId, id);
+
+      setBlockedTimeslots((prev) =>
+        prev.filter((timeslot) => timeslot.id !== id),
+      );
+    } catch {
+      alert("Removing blocked timeslot failed");
+    }
+  };
+
+  const saveProfile = async () => {
+    if (!firstName.trim()) {
+      setProfileMsg({ text: "Name cannot be empty.", ok: false });
+      return;
     }
 
-    setVendorName(name);
-    setProfileMsg({ text: "Profile updated successfully.", ok: true });
-    setTimeout(() => setProfileMsg(null), 3000);
+    // Check phone
+    if (phone && !/^[\d\s+\-().]{7,20}$/.test(phone)) {
+      setProfileMsg({
+        text: "Phone number contains invalid characters.",
+        ok: false,
+      });
+      return;
+    }
+
+    try {
+      const res = await userApi.updateMe({
+        firstName: firstName.trim(),
+        lastName: lastName.trim(),
+        phone: phone.trim(),
+        bio: bio.trim(),
+      });
+
+      setProfileMsg({ text: "Profile updated successfully.", ok: true });
+
+      setCurrentUser(res);
+      return;
+    } catch {
+      alert("Saving profile failed");
+    }
   };
 
   // read image file
@@ -252,28 +666,41 @@ export default function VendorDashboard() {
     const file = e.target.files?.[0];
     if (!file) return;
     const reader = new FileReader();
-    reader.onload = () => setProfileAvatar(reader.result as string);
+    reader.onload = () => setAvatar(reader.result as string);
     reader.readAsDataURL(file);
   };
 
   // reputation
-  const sortedApplications = [...applications].sort((a, b) => {
-    if (sortBy === "name") return a.name.localeCompare(b.name);
+  const sortedPendingBookings = [...pendingBookings].sort((a, b) => {
+    if (sortBy === "name") {
+      const aName = `${a.hirer.firstName} ${a.hirer.lastName}`;
+      const bName = `${b.hirer.firstName} ${b.hirer.lastName}`;
+      return aName.localeCompare(bName);
+    }
     if (sortBy === "reputation") {
-      const aScore = history.filter((h) => h.hirer === a.name).length;
-      const bScore = history.filter((h) => h.hirer === b.name).length;
+      const aScore = a.applicantSummary?.averageHirerRating ?? 0;
+      const bScore = b.applicantSummary?.averageHirerRating ?? 0;
       return bScore - aScore;
     }
-    return a.date.localeCompare(b.date);
+    return a.startAt.localeCompare(b.startAt);
   });
 
-  const handleSignOut = () => {
-    localStorage.removeItem(storageKeys.currentUser);
-    router.push("/sign-in");
+  const handleSignOut = async () => {
+    try {
+      const res = await authApi.signOut();
+      router.push("/sign-in");
+    } catch {
+      alert("Signing out failed. Try again.");
+    }
   };
 
-  const pending = applications.filter((a) => a.status === "pending").length;
-  const approved = applications.filter((a) => a.status === "approved").length;
+  if (!currentUserLoaded || !venuesLoaded || !bookingsLoaded) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gray-50">
+        <p className="text-sm text-gray-400">Loading your dashboard...</p>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen flex bg-gray-50">
@@ -321,7 +748,9 @@ export default function VendorDashboard() {
       <main className="flex-1 px-10 py-8 overflow-y-auto">
         <div className="mb-8">
           <h1 className="text-2xl font-bold text-gray-900">
-            Welcome, <span className="text-blue-600">{vendorName}</span>!
+            Welcome,{" "}
+            <span className="text-blue-600">{`${currentUser?.firstName} ${currentUser?.lastName}`}</span>
+            !
           </h1>
           <p className="text-sm text-gray-400 mt-1">
             Manage your venues, applicants, and bookings here.
@@ -340,9 +769,18 @@ export default function VendorDashboard() {
           {activeSection === "overview" && (
             <div className="grid grid-cols-3 gap-4">
               {[
-                { label: "Pending Applicants", value: pending.toString() },
-                { label: "Approved Bookings", value: approved.toString() },
-                { label: "Total Hires", value: history.length.toString() },
+                {
+                  label: "Pending Applicants",
+                  value: summary?.totals.pending ?? pendingBookings.length,
+                },
+                {
+                  label: "Confirmed Bookings",
+                  value: summary?.totals.confirmed ?? confirmedBookings.length,
+                },
+                {
+                  label: "Total Applications",
+                  value: summary?.totals.applications ?? bookings.length,
+                },
               ].map((card) => (
                 <div
                   key={card.label}
@@ -370,6 +808,32 @@ export default function VendorDashboard() {
                   ))}
                 </div>
               </div>
+              <VenueBookingBarChart
+                venues={venueTallies.map((venue) => ({
+                  name: venue.venueName,
+                  count: venue.hirers.reduce(
+                    (sum, h) => sum + h.applicationCount,
+                    0,
+                  ),
+                }))}
+              />
+
+              <HirerTallyChart
+                hirers={combinedTallies.map((h) => ({
+                  name: h.name,
+                  total: h.applicationCount,
+                  successful: h.confirmedCount,
+                }))}
+              />
+
+              <ActiveHirersChart
+                hirers={(hirerActivity?.mostActive ?? []).map((h) => ({
+                  name: h.name,
+                  count: h.applicationCount,
+                }))}
+              />
+
+              <VenueUtilisationChart data={utilization} />
             </div>
           )}
 
@@ -391,26 +855,25 @@ export default function VendorDashboard() {
               </div>
 
               <div className="grid grid-cols-2 gap-4">
-                {sortedApplications.map((a) => {
-                  const applicantDocs = documents.filter(
-                    (d) => String(d.hirerId) === a.name,
-                  );
-                  const savedComment = comments.find(
-                    (c) => c.bookingId === a.id,
-                  );
-                  const reputationScore = history.filter(
-                    (h) => h.hirer === a.name,
-                  ).length;
+                {sortedPendingBookings.map(async (booking) => {
+                  const details = applicantDetailsByBookingId[booking.id];
+
+                  const applicantDocs =
+                    details?.complianceDocumentsMetadata ?? [];
+
+                  const savedComment = booking.vendorComment;
+
+                  const reputationScore = details?.averageHirerRating ?? 0;
                   return (
                     <div
-                      key={a.id}
+                      key={booking.id}
                       className="bg-white rounded-xl border border-gray-100 p-5 transition-all hover:scale-[1.02] hover:shadow-md"
                     >
                       <div className="flex items-start justify-between gap-4">
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center gap-2 mb-0.5">
                             <p className="text-sm font-bold text-gray-900">
-                              {a.name}
+                              {`${booking.hirer.firstName} ${booking.hirer.lastName}`}
                             </p>
                             {reputationScore > 0 && (
                               <span className="text-[10px] font-medium text-blue-500 bg-blue-50 border border-blue-100 px-2 py-0.5 rounded-full">
@@ -420,30 +883,34 @@ export default function VendorDashboard() {
                             )}
                           </div>
                           <p className="text-xs text-gray-400 mb-3">
-                            {a.email}
+                            {booking.hirer.email}
                           </p>
                           <p className="text-xs text-gray-600">
                             <span className="font-medium text-gray-700">
                               Venue:
                             </span>{" "}
-                            {a.venue}
+                            {booking.venue.name}
                           </p>
                           <p className="text-xs text-gray-600">
                             <span className="font-medium text-gray-700">
-                              Date:
+                              Start date:
                             </span>{" "}
-                            {a.date}
+                            {booking.startAt}
+                            <span className="font-medium text-gray-700">
+                              End date:
+                            </span>{" "}
+                            {booking.endAt}
                           </p>
 
                           {applicantDocs.length > 0 && (
                             <div className="mt-2 flex flex-wrap gap-1.5">
-                              {applicantDocs.map((d) => (
+                              {applicantDocs.map((doc) => (
                                 <span
-                                  key={d.id}
-                                  className={`inline-flex items-center gap-1 text-[10px] font-medium px-2 py-0.5 rounded-full border ${d.uploadedAt ? "bg-green-50 text-green-600 border-green-200" : "bg-yellow-50 text-yellow-600 border-yellow-200"}`}
+                                  key={doc.id}
+                                  className={`inline-flex items-center gap-1 text-[10px] font-medium px-2 py-0.5 rounded-full border ${doc.uploadedAt ? "bg-green-50 text-green-600 border-green-200" : "bg-yellow-50 text-yellow-600 border-yellow-200"}`}
                                 >
-                                  {d.documentType} ·{" "}
-                                  {d.uploadedAt ? "Uploaded" : "Pending"}
+                                  {doc.documentType} ·{" "}
+                                  {doc.uploadedAt ? "Uploaded" : "Pending"}
                                 </span>
                               ))}
                             </div>
@@ -462,11 +929,8 @@ export default function VendorDashboard() {
                         </div>
                         <div className="flex-shrink-0">
                           <img
-                            src={
-                              venueImageMap[a.venue] ||
-                              "/images/ibrahim-boran-m8YjB0noWiY-unsplash.jpg"
-                            }
-                            alt={a.venue}
+                            src={booking.venue.imageUrl}
+                            alt={booking.venue.name}
                             className="w-16 h-16 object-cover rounded-lg"
                           />
                         </div>
@@ -474,11 +938,11 @@ export default function VendorDashboard() {
 
                       <div className="mt-3">
                         <textarea
-                          value={noteDrafts[a.id] || ""}
+                          value={noteDrafts[booking.id] || ""}
                           onChange={(e) =>
                             setNoteDrafts((d) => ({
                               ...d,
-                              [a.id]: e.target.value,
+                              [booking.id]: e.target.value,
                             }))
                           }
                           placeholder="Add a note for this applicant..."
@@ -489,35 +953,27 @@ export default function VendorDashboard() {
 
                       <div className="flex gap-2 mt-2 flex-wrap">
                         <button
-                          onClick={() => updateStatus(a.id, "approved")}
-                          disabled={a.status === "approved"}
+                          onClick={() => confirmBooking(booking.id)}
+                          disabled={booking.status === "confirmed"}
                           className="border border-blue-600 text-blue-600 font-semibold px-4 py-1 rounded-full text-xs hover:bg-blue-600 hover:text-white transition disabled:opacity-40 disabled:cursor-not-allowed"
                         >
-                          Approve
+                          Confirm booking
                         </button>
                         <button
-                          onClick={() => updateStatus(a.id, "rejected")}
-                          disabled={a.status === "rejected"}
+                          onClick={() => declineBooking(booking.id)}
+                          disabled={booking.status === "declined"}
                           className="border border-red-400 text-red-400 font-semibold px-4 py-1 rounded-full text-xs hover:bg-red-400 hover:text-white transition disabled:opacity-40 disabled:cursor-not-allowed"
                         >
-                          Reject
+                          Decline booking
                         </button>
-                        {a.status === "approved" && !a.confirmed && (
-                          <button
-                            onClick={() => confirmBooking(a.id)}
-                            className="border border-green-500 text-green-600 font-semibold px-4 py-1 rounded-full text-xs hover:bg-green-500 hover:text-white transition"
-                          >
-                            Confirm Booking
-                          </button>
-                        )}
-                        {a.confirmed && (
+                        {booking.status === "confirmed" && (
                           <span className="text-[10px] font-semibold text-green-600 bg-green-50 border border-green-200 px-3 py-1 rounded-full">
                             Booking Confirmed
                           </span>
                         )}
                         <button
-                          onClick={() => saveNote(a)}
-                          disabled={!(noteDrafts[a.id] || "").trim()}
+                          onClick={() => saveNote(booking)}
+                          disabled={!(noteDrafts[booking.id] || "").trim()}
                           className="border border-gray-300 text-gray-500 font-semibold px-4 py-1 rounded-full text-xs hover:bg-gray-100 transition disabled:opacity-30 disabled:cursor-not-allowed ml-auto"
                         >
                           Save Note
@@ -549,25 +1005,32 @@ export default function VendorDashboard() {
                   </tr>
                 </thead>
                 <tbody>
-                  {history.map((h) => {
-                    const isOpen = expandedHistoryId === h.id;
+                  {pastBookings.map((booking) => {
+                    const isOpen = expandedHistoryId === booking.id;
                     return (
                       <>
                         <tr
-                          key={h.id}
-                          onClick={() =>
-                            setExpandedHistoryId(isOpen ? null : h.id)
-                          }
+                          key={booking.id}
+                          onClick={() => {
+                            setExpandedHistoryId(isOpen ? null : booking.id);
+                            if (!isOpen) void loadApplicantDetails(booking.id);
+                          }}
                           className={`cursor-pointer transition-colors border-t border-gray-50 ${isOpen ? "bg-blue-50" : "hover:bg-gray-50"}`}
                         >
                           <td className="px-6 py-3 font-medium text-gray-800">
-                            {h.hirer}
+                            {`${booking.hirer.firstName} ${booking.hirer.lastName}`}
                           </td>
-                          <td className="px-6 py-3 text-gray-500">{h.venue}</td>
-                          <td className="px-6 py-3 text-gray-500">{h.from}</td>
-                          <td className="px-6 py-3 text-gray-500">{h.to}</td>
+                          <td className="px-6 py-3 text-gray-500">
+                            {booking.venue.name}
+                          </td>
+                          <td className="px-6 py-3 text-gray-500">
+                            {booking.startAt}
+                          </td>
+                          <td className="px-6 py-3 text-gray-500">
+                            {booking.endAt}
+                          </td>
                           <td className="px-6 py-3 font-medium text-blue-600">
-                            ${h.total}
+                            ${booking.totalPrice}
                           </td>
                           <td className="px-6 py-3 text-right">
                             <span className="text-xs text-gray-400 select-none">
@@ -577,13 +1040,16 @@ export default function VendorDashboard() {
                         </tr>
 
                         {isOpen &&
-                          (() => {
-                            const hirerDocs = documents.filter(
-                              (d) => String(d.hirerId) === h.hirer,
-                            );
+                          (async () => {
+                            const hirerDetails =
+                              applicantDetailsByBookingId[booking.id];
+
+                            const hirerDocs =
+                              hirerDetails?.complianceDocumentsMetadata ?? [];
+
                             return (
                               <tr
-                                key={`detail-${h.id}`}
+                                key={`detail-${booking.id}`}
                                 className="bg-gray-50 border-t border-gray-100"
                               >
                                 <td colSpan={6} className="px-6 py-4">
@@ -593,16 +1059,16 @@ export default function VendorDashboard() {
                                         Hirer
                                       </p>
                                       <p className="text-sm font-semibold text-gray-800 mb-0.5">
-                                        {h.hirer}
+                                        {`${booking.hirer.firstName} ${booking.hirer.lastName}`}
                                       </p>
-                                      {h.email && (
+                                      {booking.hirer.email && (
                                         <p className="text-xs text-gray-500">
-                                          {h.email}
+                                          {booking.hirer.email}
                                         </p>
                                       )}
-                                      {h.phone && (
+                                      {booking.hirer.phone && (
                                         <p className="text-xs text-gray-500">
-                                          {h.phone}
+                                          {booking.hirer.phone}
                                         </p>
                                       )}
                                     </div>
@@ -613,22 +1079,17 @@ export default function VendorDashboard() {
                                       </p>
                                       <div className="flex gap-3 items-start">
                                         <img
-                                          src={
-                                            venueImageMap[h.venue] ||
-                                            "/images/ibrahim-boran-m8YjB0noWiY-unsplash.jpg"
-                                          }
-                                          alt={h.venue}
+                                          src={booking.venue.imageUrl}
+                                          alt={booking.venue.name}
                                           className="w-14 h-14 object-cover rounded-lg flex-shrink-0"
                                         />
                                         <div>
                                           <p className="text-sm font-semibold text-gray-800 mb-0.5">
-                                            {h.venue}
+                                            {booking.venue.name}
                                           </p>
-                                          {venueLocationMap[h.venue] && (
-                                            <p className="text-xs text-gray-500">
-                                              {venueLocationMap[h.venue]}
-                                            </p>
-                                          )}
+                                          <p className="text-xs text-gray-500">
+                                            {booking.venue.address}
+                                          </p>
                                         </div>
                                       </div>
                                     </div>
@@ -643,23 +1104,23 @@ export default function VendorDashboard() {
                                             Total:
                                           </span>{" "}
                                           <span className="text-blue-600 font-semibold">
-                                            ${h.total}
+                                            {booking.totalPrice} AUD
                                           </span>
                                         </p>
-                                        {h.eventName && (
+                                        {booking.eventName && (
                                           <p className="text-xs text-gray-600">
                                             <span className="font-medium text-gray-700">
                                               Event:
                                             </span>{" "}
-                                            {h.eventName}
+                                            {booking.eventName}
                                           </p>
                                         )}
-                                        {h.guestCount && (
+                                        {booking.numGuests && (
                                           <p className="text-xs text-gray-600">
                                             <span className="font-medium text-gray-700">
                                               Guests:
                                             </span>{" "}
-                                            {h.guestCount}
+                                            {booking.numGuests}
                                           </p>
                                         )}
                                       </div>
@@ -702,51 +1163,6 @@ export default function VendorDashboard() {
             </div>
           )}
 
-          {activeSection === "documents" && (
-            <div className="bg-white rounded-xl border border-gray-100 overflow-hidden">
-              <div className="px-6 py-4 border-b border-gray-100">
-                <h2 className="text-sm font-semibold text-gray-800">
-                  Compliant Documents
-                </h2>
-              </div>
-              <table className="w-full text-sm">
-                <thead className="bg-gray-50 text-xs text-gray-400">
-                  <tr>
-                    <th className="text-left px-6 py-3">Hirer</th>
-                    <th className="text-left px-6 py-3">Document</th>
-                    <th className="text-left px-6 py-3">Type</th>
-                    <th className="text-left px-6 py-3">Uploaded</th>
-                    <th className="text-left px-6 py-3">Status</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-gray-50">
-                  {documents.map((d) => (
-                    <tr
-                      key={d.id}
-                      className="hover:bg-gray-50 transition-colors"
-                    >
-                      <td className="px-6 py-3 font-medium text-gray-800">
-                        {d.hirerId}
-                      </td>
-                      <td className="px-6 py-3 text-gray-600">{d.documentType}</td>
-                      <td className="px-6 py-3 text-gray-500">{d.mimeType}</td>
-                      <td className="px-6 py-3 text-gray-500">
-                        {d.uploadedAt}
-                      </td>
-                      <td className="px-6 py-3">
-                        <span
-                          className={`text-xs font-semibold border rounded-full px-3 py-1 ${d.uploadedAt ? "bg-green-50 text-green-600 border-green-200" : "bg-yellow-50 text-yellow-600 border-yellow-200"}`}
-                        >
-                          {d.uploadedAt ? "Uploaded" : "Pending"}
-                        </span>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-
           {activeSection === "comments" && (
             <div className="bg-white rounded-xl border border-gray-100 overflow-hidden">
               <div className="px-6 py-4 border-b border-gray-100">
@@ -758,7 +1174,7 @@ export default function VendorDashboard() {
                   Applicants section.
                 </p>
               </div>
-              {comments.length === 0 ? (
+              {bookingsWithComments.length === 0 ? (
                 <div className="px-6 py-10 text-center text-xs text-gray-400">
                   No notes yet. Add one from an applicant card.
                 </div>
@@ -772,17 +1188,19 @@ export default function VendorDashboard() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-gray-50">
-                    {comments.map((c) => (
+                    {bookingsWithComments.map((booking) => (
                       <tr
-                        key={c.id}
+                        key={booking.vendorComment!.id}
                         className="hover:bg-gray-50 transition-colors"
                       >
                         <td className="px-6 py-3 font-medium text-gray-800 whitespace-nowrap">
-                          {c.bookingId}
+                          {booking.id}
                         </td>
-                        <td className="px-6 py-3 text-gray-600">{c.text}</td>
+                        <td className="px-6 py-3 text-gray-600">
+                          {booking.vendorComment!.text}
+                        </td>
                         <td className="px-6 py-3 text-gray-400 whitespace-nowrap">
-                          {c.createdAt}
+                          {booking.vendorComment!.createdAt}
                         </td>
                       </tr>
                     ))}
@@ -800,10 +1218,10 @@ export default function VendorDashboard() {
                     Confirmed Bookings
                   </h2>
                 </div>
-                {applications.filter((a) => a.confirmed).length === 0 ? (
+                {confirmedBookings.length === 0 ? (
                   <div className="px-6 py-8 text-center text-xs text-gray-400">
-                    No confirmed bookings yet. Approve and confirm from the
-                    Applicants section.
+                    No confirmed bookings yet. Confirm from the Applicants
+                    section.
                   </div>
                 ) : (
                   <table className="w-full text-sm">
@@ -819,68 +1237,64 @@ export default function VendorDashboard() {
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-gray-50">
-                      {applications
-                        .filter((a) => a.confirmed)
-                        .map((a) => {
-                          const hirerDocs = documents.filter(
-                            (d) => String(d.hirerId) === a.name,
-                          );
-                          const hirerNote = comments.find(
-                            (c) => c.bookingId === a.id,
-                          );
-                          return (
-                            <tr
-                              key={a.id}
-                              className="hover:bg-gray-50 transition-colors"
-                            >
-                              <td className="px-6 py-3 font-medium text-gray-800 whitespace-nowrap">
-                                {a.name}
-                              </td>
-                              <td className="px-6 py-3 text-gray-500 whitespace-nowrap">
-                                {a.email}
-                              </td>
-                              <td className="px-6 py-3 text-gray-500 whitespace-nowrap">
-                                {a.venue}
-                              </td>
-                              <td className="px-6 py-3 text-gray-500 whitespace-nowrap">
-                                {a.date}
-                              </td>
-                              <td className="px-6 py-3">
-                                {hirerDocs.length === 0 ? (
-                                  <span className="text-xs text-gray-300">
-                                    —
-                                  </span>
-                                ) : (
-                                  <div className="flex flex-col gap-1">
-                                    {hirerDocs.map((d) => (
-                                      <span
-                                        key={d.id}
-                                        className={`inline-flex items-center gap-1 text-[10px] font-medium px-2 py-0.5 rounded-full border w-fit ${d.uploadedAt ? "bg-green-50 text-green-600 border-green-200" : "bg-yellow-50 text-yellow-600 border-yellow-200"}`}
-                                      >
-                                        {d.documentType} ·{" "}
-                                        {d.uploadedAt ? "Uploaded" : "Pending"}
-                                      </span>
-                                    ))}
-                                  </div>
-                                )}
-                              </td>
-                              <td className="px-6 py-3 text-xs text-gray-500 max-w-[160px]">
-                                {hirerNote ? (
-                                  <span className="line-clamp-2">
-                                    {hirerNote.text}
-                                  </span>
-                                ) : (
-                                  <span className="text-gray-300">—</span>
-                                )}
-                              </td>
-                              <td className="px-6 py-3">
-                                <span className="text-xs font-semibold bg-green-50 text-green-600 border border-green-200 px-3 py-1 rounded-full whitespace-nowrap">
-                                  Confirmed
+                      {confirmedBookings.map(async (booking) => {
+                        const hirerDocs =
+                          applicantDetailsByBookingId[booking.id]
+                            ?.complianceDocumentsMetadata ?? [];
+
+                        const hirerNote = booking.hirerNote;
+
+                        return (
+                          <tr
+                            key={booking.id}
+                            className="hover:bg-gray-50 transition-colors"
+                          >
+                            <td className="px-6 py-3 font-medium text-gray-800 whitespace-nowrap">
+                              {`${booking.hirer.firstName} ${booking.hirer.lastName}`}
+                            </td>
+                            <td className="px-6 py-3 text-gray-500 whitespace-nowrap">
+                              {booking.hirer.email}
+                            </td>
+                            <td className="px-6 py-3 text-gray-500 whitespace-nowrap">
+                              {booking.venue.name}
+                            </td>
+                            <td className="px-6 py-3 text-gray-500 whitespace-nowrap">
+                              {booking.updatedAt}
+                            </td>
+                            <td className="px-6 py-3">
+                              {hirerDocs.length === 0 ? (
+                                <span className="text-xs text-gray-300">—</span>
+                              ) : (
+                                <div className="flex flex-col gap-1">
+                                  {hirerDocs.map((d) => (
+                                    <span
+                                      key={d.id}
+                                      className={`inline-flex items-center gap-1 text-[10px] font-medium px-2 py-0.5 rounded-full border w-fit ${d.uploadedAt ? "bg-green-50 text-green-600 border-green-200" : "bg-yellow-50 text-yellow-600 border-yellow-200"}`}
+                                    >
+                                      {d.documentType} ·{" "}
+                                      {d.uploadedAt ? "Uploaded" : "Pending"}
+                                    </span>
+                                  ))}
+                                </div>
+                              )}
+                            </td>
+                            <td className="px-6 py-3 text-xs text-gray-500 max-w-[160px]">
+                              {hirerNote ? (
+                                <span className="line-clamp-2">
+                                  {hirerNote}
                                 </span>
-                              </td>
-                            </tr>
-                          );
-                        })}
+                              ) : (
+                                <span className="text-gray-300">—</span>
+                              )}
+                            </td>
+                            <td className="px-6 py-3">
+                              <span className="text-xs font-semibold bg-green-50 text-green-600 border border-green-200 px-3 py-1 rounded-full whitespace-nowrap">
+                                Confirmed
+                              </span>
+                            </td>
+                          </tr>
+                        );
+                      })}
                     </tbody>
                   </table>
                 )}
@@ -893,18 +1307,18 @@ export default function VendorDashboard() {
                 <div className="flex gap-3 items-end flex-wrap mb-5">
                   <div>
                     <label className="block text-xs text-gray-400 mb-1">
-                      Venue
+                      Venue ID
                     </label>
                     <select
-                      value={blockForm.venue}
+                      value={blockForm.venueId}
                       onChange={(e) =>
-                        setBlockForm((f) => ({ ...f, venue: e.target.value }))
+                        setBlockForm((f) => ({ ...f, venueId: e.target.value }))
                       }
                       className="border border-gray-200 rounded-lg px-3 py-2 text-xs text-gray-700 focus:outline-none focus:border-blue-400"
                     >
-                      {Object.keys(venueImageMap).map((v) => (
-                        <option key={v} value={v}>
-                          {v}
+                      {venues.map((venue) => (
+                        <option key={venue.id} value={venue.id}>
+                          {venue.name}
                         </option>
                       ))}
                     </select>
@@ -914,10 +1328,10 @@ export default function VendorDashboard() {
                       From
                     </label>
                     <input
-                      type="date"
-                      value={blockForm.from}
+                      type="datetime-local"
+                      value={blockForm.startAt}
                       onChange={(e) =>
-                        setBlockForm((f) => ({ ...f, from: e.target.value }))
+                        setBlockForm((f) => ({ ...f, startAt: e.target.value }))
                       }
                       className="border border-gray-200 rounded-lg px-3 py-2 text-xs text-gray-700 focus:outline-none focus:border-blue-400"
                     />
@@ -928,21 +1342,61 @@ export default function VendorDashboard() {
                     </label>
                     <input
                       type="date"
-                      value={blockForm.to}
+                      value={blockForm.endAt}
                       onChange={(e) =>
-                        setBlockForm((f) => ({ ...f, to: e.target.value }))
+                        setBlockForm((f) => ({ ...f, endAt: e.target.value }))
                       }
                       className="border border-gray-200 rounded-lg px-3 py-2 text-xs text-gray-700 focus:outline-none focus:border-blue-400"
                     />
                   </div>
+                  <div>
+                    <label className="block text-xs text-gray-400 mb-1">
+                      Reason
+                    </label>
+                    <select
+                      value={blockReasonOption}
+                      onChange={(e) => {
+                        const value = e.target.value as BlockReasonOption;
+
+                        setBlockReasonOption(value);
+
+                        setBlockForm((form) => ({ 
+                          ...form, 
+                          reason: value === "Custom" ? "" : value,
+                        }));
+                      }}
+                      className="border border-gray-200 rounded-lg px-3 py-2 text-xs text-gray-700 focus:outline-none focus:border-blue-400"
+                    >
+                      <option value="Maintenance">Maintenance</option>
+                      <option value="External event">External event</option>
+                      <option value="Custom">Custom</option>
+                    </select>
+
+                    {blockReasonOption === "Custom" && (
+                      <input
+                        type="text"
+                        value={blockForm.reason}
+                        onChange={(e) =>
+                          setBlockForm((form) => ({
+                            ...form,
+                            reason: e.target.value,
+                          }))
+                        }
+                        placeholder="Enter custom reason"
+                        className="mt-2 border border-gray-200 rounded-lg px-3 py-2 text-xs text-gray-700 focus:outline-none focus:border-blue-400 w-full"
+                      />
+                    )}
+                  </div>
+                </div>
+                <div>
                   <button
-                    onClick={addBlockedDate}
+                    onClick={addBlockedTimeslot}
                     className="border border-blue-600 text-blue-600 font-semibold px-4 py-2 rounded-full text-xs hover:bg-blue-600 hover:text-white transition"
                   >
                     Block Dates
                   </button>
                 </div>
-                {blockedDates.length === 0 ? (
+                {blockedTimeslots.length === 0 ? (
                   <p className="text-xs text-gray-400">No blocked periods.</p>
                 ) : (
                   <table className="w-full text-sm">
@@ -955,17 +1409,28 @@ export default function VendorDashboard() {
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-gray-50">
-                      {blockedDates.map((b) => (
+                      {blockedTimeslots.map((timeslot) => (
                         <tr
-                          key={b.id}
+                          key={timeslot.id}
                           className="hover:bg-gray-50 transition-colors"
                         >
-                          <td className="px-4 py-2 text-gray-700">{b.venueId}</td>
-                          <td className="px-4 py-2 text-gray-500">{b.startAt}</td>
-                          <td className="px-4 py-2 text-gray-500">{b.endAt}</td>
+                          <td className="px-4 py-2 text-gray-700">
+                            {timeslot.venueId}
+                          </td>
+                          <td className="px-4 py-2 text-gray-500">
+                            {timeslot.startAt}
+                          </td>
+                          <td className="px-4 py-2 text-gray-500">
+                            {timeslot.endAt}
+                          </td>
                           <td className="px-4 py-2 text-right">
                             <button
-                              onClick={() => removeBlockedDate(b.id)}
+                              onClick={() =>
+                                removeBlockedTimeslot(
+                                  timeslot.venueId,
+                                  timeslot.id,
+                                )
+                              }
                               className="text-xs text-red-400 hover:text-red-600 transition"
                             >
                               Remove
@@ -982,8 +1447,8 @@ export default function VendorDashboard() {
 
           {activeSection === "profile" &&
             (() => {
-              const maskedEmail = profileEmail
-                ? profileEmail.replace(
+              const maskedEmail = email
+                ? email.replace(
                     /^(.{3})([^@]*)(@.+)$/,
                     (
                       _match: string,
@@ -993,7 +1458,7 @@ export default function VendorDashboard() {
                     ) => `${prefix}******${suffix}`,
                   )
                 : "";
-              const initials = profileName
+              const initials = firstName
                 .trim()
                 .split(" ")
                 .map((w: string) => w[0])
@@ -1004,9 +1469,9 @@ export default function VendorDashboard() {
                 <div className="flex gap-6 items-start">
                   <div className="bg-white rounded-xl border border-gray-100 p-6 flex flex-col items-center gap-4 w-52 flex-shrink-0">
                     <div className="w-24 h-24 rounded-full overflow-hidden bg-blue-100 flex items-center justify-center border-2 border-blue-200">
-                      {profileAvatar ? (
+                      {avatar ? (
                         <img
-                          src={profileAvatar}
+                          src={avatar}
                           alt="avatar"
                           className="w-full h-full object-cover"
                         />
@@ -1027,10 +1492,10 @@ export default function VendorDashboard() {
                       />
                     </label>
 
-                    {profileAvatar && (
+                    {avatar && (
                       <button
                         type="button"
-                        onClick={() => setProfileAvatar("")}
+                        onClick={() => setAvatar("")}
                         className="text-xs text-gray-400 hover:text-red-500 transition-colors"
                       >
                         Remove photo
@@ -1063,8 +1528,8 @@ export default function VendorDashboard() {
                         </label>
                         <input
                           type="text"
-                          value={profileName}
-                          onChange={(e) => setProfileName(e.target.value)}
+                          value={firstName}
+                          onChange={(e) => setFirstName(e.target.value)}
                           className="w-full border border-gray-200 rounded-lg px-4 py-2.5 text-sm text-gray-800 focus:outline-none focus:border-blue-500"
                         />
                       </div>
@@ -1075,8 +1540,8 @@ export default function VendorDashboard() {
                         </label>
                         <input
                           type="text"
-                          value={profilePhone}
-                          onChange={(e) => setProfilePhone(e.target.value)}
+                          value={phone}
+                          onChange={(e) => setPhone(e.target.value)}
                           placeholder="04XXXXXXXX"
                           className="w-full border border-gray-200 rounded-lg px-4 py-2.5 text-sm text-gray-800 focus:outline-none focus:border-blue-500"
                         />
@@ -1087,8 +1552,8 @@ export default function VendorDashboard() {
                           Bio <span className="text-gray-300">(optional)</span>
                         </label>
                         <textarea
-                          value={profileBio}
-                          onChange={(e) => setProfileBio(e.target.value)}
+                          value={bio}
+                          onChange={(e) => setBio(e.target.value)}
                           placeholder="Tell hirers a bit about your venues..."
                           rows={3}
                           className="w-full border border-gray-200 rounded-lg px-4 py-2.5 text-sm text-gray-800 focus:outline-none focus:border-blue-500 resize-none"
