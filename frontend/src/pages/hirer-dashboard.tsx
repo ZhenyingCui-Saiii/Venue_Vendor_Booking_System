@@ -403,8 +403,8 @@ export default function HirerDashboard() {
   };
 
   // Update name
-  const handleProfileSave = (newName: string) => {
-    setCurrentUser((prev) => (prev ? { ...prev, name: newName } : prev));
+  const handleProfileSave = (updatedUser: User) => {
+    setCurrentUser(updatedUser);
   };
 
   // Sign out
@@ -683,7 +683,7 @@ export default function HirerDashboard() {
 }
 
 interface ProfileSectionProps {
-  onSave: (name: string) => void;
+  onSave: (updatedUser: User) => void;
   complianceDocs: ComplianceDoc[];
   reputationScore: number;
   onUploadComplianceDoc: (docId: number, file: File) => void;
@@ -772,7 +772,7 @@ function ProfileSection({
     }
 
     try {
-      const res = userApi.updateMe({
+      const res = await userApi.updateMe({
         firstName: firstName.trim(),
         lastName: lastName.trim(),
         phone: phone.trim(),
@@ -780,7 +780,7 @@ function ProfileSection({
       });
 
       setSuccess("Profile updated successfully.");
-      onSave(firstName.trim());
+      onSave(res);
       // Sync local
       const current = JSON.parse(
         localStorage.getItem(storageKeys.currentUser) || "{}",
