@@ -27,6 +27,7 @@ export class ComplianceController {
         },
       );
 
+      // Calculate score
       const complianceScore = calculateComplianceScore(complianceDocuments);
 
       return res.status(200).json({
@@ -66,11 +67,13 @@ export class ComplianceController {
 
       const alreadyExisted = Boolean(complianceDoc);
 
+      // Upsert document
       complianceDoc ??= this.complianceDocumentsRepository.create({
         hirer: { id: req.user.id },
         documentType: req.body.documentType,
       });
 
+      // Update file data
       Object.assign(complianceDoc, {
         fileName: file.originalname,
         mimeType: file.mimetype,
@@ -170,10 +173,12 @@ export class ComplianceController {
         return res.status(404).json({ message: "File data not found" });
       }
 
+      // Ensure buffer type
       const fileBuffer = Buffer.isBuffer(complianceDoc.fileData)
         ? complianceDoc.fileData
         : Buffer.from(complianceDoc.fileData);
 
+      // Set download headers
       res.setHeader("Content-Type", complianceDoc.mimeType);
       res.setHeader("Content-Length", fileBuffer.length);
 

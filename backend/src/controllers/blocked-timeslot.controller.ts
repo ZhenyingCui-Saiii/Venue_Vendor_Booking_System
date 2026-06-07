@@ -51,12 +51,14 @@ export class BlockedTimeslotController {
         return res.status(403).json({ message: "Forbidden" });
       }
 
+      // Check date order
       if (startDate >= endDate) {
         return res.status(400).json({
           message: "Start time of blocked timeslot needs to be before end time",
         });
       }
 
+      // Check block overlap
       const overlappingBlockedTimeslot = await this.blockedTimeslotRepo.findOne(
         {
           where: {
@@ -74,6 +76,7 @@ export class BlockedTimeslotController {
         });
       }
 
+      // Check booking overlap
       const overlappingConfirmedBooking = await this.bookingRepo.findOne({
         where: {
           venue: { id: venue.id },
@@ -129,6 +132,7 @@ export class BlockedTimeslotController {
         return res.status(404).json({ message: "Venue not found" });
       }
 
+      // Load timeslots and bookings
       const [blockedTimeslots, confirmedBookings] = await Promise.all([
         this.blockedTimeslotRepo.find({
           where: { venue: { id: venueId } },

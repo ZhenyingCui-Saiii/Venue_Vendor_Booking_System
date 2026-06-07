@@ -36,6 +36,7 @@ export class VendorReportController {
         },
       });
 
+      // Count confirmed per hirer
       const confirmedCountPerHirer = new Map<
         number,
         { hirer: User; count: number }
@@ -94,6 +95,7 @@ export class VendorReportController {
                 confirmedCount: hirerCount.count,
               }));
 
+      // Count declined per hirer
       const declinedCountPerHirer = new Map<
         number,
         { hirer: User; count: number }
@@ -124,6 +126,7 @@ export class VendorReportController {
         declinedCount: hirerCount.count,
       }));
 
+      // Build totals
       const totals = {
         applications: bookings.length,
         confirmed: bookings.filter((booking) => booking.status === "confirmed")
@@ -176,6 +179,7 @@ export class VendorReportController {
         },
       });
 
+      // Load venues
       const venues = await this.venueRepo.find({
         where: {
           vendor: { id: req.user.id },
@@ -272,6 +276,7 @@ export class VendorReportController {
 
     const range = req.query.range;
 
+    // Validate range
     if (range !== "week" && range !== "month" && range !== "all") {
       return res.status(400).json({ message: "Invalid range" });
     }
@@ -291,6 +296,7 @@ export class VendorReportController {
         },
       });
 
+      // Load venues
       const venues = await this.venueRepo.find({
         where: {
           vendor: { id: req.user.id },

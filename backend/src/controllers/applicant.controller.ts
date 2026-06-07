@@ -45,6 +45,7 @@ export class ApplicantController {
         return res.status(404).json({ message: "Booking not found" });
       }
 
+      // Get past bookings
       const confirmedPastHirerBookings = await this.bookingRepo.find({
         where: {
           hirer: { id: booking.hirer.id },
@@ -58,6 +59,7 @@ export class ApplicantController {
         order: { endAt: "DESC" },
       });
 
+      // Get compliance docs
       const complianceDocs = await this.complianceDocumentsRepo.find({
         where: { hirer: { id: booking.hirer.id } },
         relations: { hirer: true },
@@ -112,6 +114,7 @@ export class ApplicantController {
         return res.status(404).json({ message: "Booking not found" });
       }
 
+      // Get compliance docs
       const complianceDocs = await this.complianceDocumentsRepo.find({
         where: { hirer: { id: booking.hirer.id } },
         relations: { hirer: true },
@@ -176,10 +179,12 @@ export class ApplicantController {
         return res.status(404).json({ message: "File data not found" });
       }
 
+      // Ensure buffer type
       const fileBuffer = Buffer.isBuffer(complianceDoc.fileData)
         ? complianceDoc.fileData
         : Buffer.from(complianceDoc.fileData);
 
+      // Set download headers
       res.setHeader("Content-Type", complianceDoc.mimeType);
       res.setHeader("Content-Length", fileBuffer.length);
 

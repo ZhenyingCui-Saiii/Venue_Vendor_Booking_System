@@ -42,12 +42,14 @@ export class HirerRatingController {
         return res.status(404).json({ message: "Booking not found" });
       }
 
+      // Check confirmed status
       if (booking.status !== "confirmed") {
         return res
           .status(409)
           .json({ message: "Only confirmed completed bookings can be rated" });
       }
 
+      // Check event ended
       const currentDate = new Date();
       if (booking.endAt.getTime() > currentDate.getTime()) {
         return res
@@ -57,6 +59,7 @@ export class HirerRatingController {
 
       const { rating, comment } = req.body;
 
+      // Upsert rating
       const alreadyExisted = Boolean(booking.hirerRating);
 
       const hirerRating = booking.hirerRating ?? this.hirerRatingRepo.create();

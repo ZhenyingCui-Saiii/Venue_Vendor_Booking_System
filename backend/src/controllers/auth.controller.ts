@@ -17,6 +17,7 @@ export class AuthController {
     try {
       const dto = req.body;
 
+      // Check email exists
       const existingUser = await this.userRepo.findOne({
         where: { email: dto.email },
       });
@@ -25,6 +26,7 @@ export class AuthController {
         return res.status(409).json({ message: "Email is already registered" });
       }
 
+      // Hash password
       const user = this.userRepo.create({
         firstName: dto.firstName,
         lastName: dto.lastName,
@@ -60,12 +62,14 @@ export class AuthController {
         return res.status(401).json({ message: "Invalid email or password" });
       }
 
+      // Verify password
       const passwordMatches = await verifyPassword(password, user.passwordHash);
 
       if (!passwordMatches) {
         return res.status(401).json({ message: "Invalid email or password" });
       }
 
+      // Generate token
       const token = generateToken({
         id: user.id,
         email: user.email,

@@ -44,12 +44,14 @@ export class VenueReviewController {
         return res.status(404).json({ message: "Booking not found" });
       }
 
+      // Check confirmed status
       if (booking.status !== "confirmed") {
         return res
           .status(409)
           .json({ message: "Only confirmed completed bookings can be rated" });
       }
 
+      // Check event ended
       const currentDate = new Date();
       if (booking.endAt.getTime() > currentDate.getTime()) {
         return res
@@ -59,6 +61,7 @@ export class VenueReviewController {
 
       const { rating, comment } = req.body;
 
+      // Upsert review
       const alreadyExisted = Boolean(booking.venueReview);
 
       const venueReview = booking.venueReview ?? this.venueReviewRepo.create();
@@ -100,6 +103,7 @@ export class VenueReviewController {
         return res.status(404).json({ message: "Venue not found" });
       }
 
+      // Load reviews
       const reviews = await this.venueReviewRepo.find({
         where: { booking: { venue: { id: venueId } } },
         relations: { booking: { venue: true } },
