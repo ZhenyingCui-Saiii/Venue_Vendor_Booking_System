@@ -28,11 +28,15 @@ function normalizeUser(raw: Record<string, unknown>) {
       raw.avatarUrl != null
         ? String(raw.avatarUrl)
         : raw.avatar_url != null
-        ? String(raw.avatar_url)
-        : undefined,
+          ? String(raw.avatar_url)
+          : undefined,
     bio: raw.bio != null ? String(raw.bio) : undefined,
-    createdAt: String(raw.createdAt ?? raw.created_at ?? new Date().toISOString()),
-    updatedAt: String(raw.updatedAt ?? raw.updated_at ?? new Date().toISOString()),
+    createdAt: String(
+      raw.createdAt ?? raw.created_at ?? new Date().toISOString(),
+    ),
+    updatedAt: String(
+      raw.updatedAt ?? raw.updated_at ?? new Date().toISOString(),
+    ),
     isActive: Boolean(raw.isActive ?? raw.is_active ?? true),
   };
 }
@@ -103,7 +107,9 @@ export default function SignIn() {
       // Sign in
       const res = await authApi.signIn({ email, password });
 
-      router.push(res.user.role === "vendor" ? "/vendor-dashboard" : "/hirer-dashboard");
+      router.push(
+        res.user.role === "vendor" ? "/vendor-dashboard" : "/hirer-dashboard",
+      );
     } catch {
       setError("Could not connect to server. Please try again later.");
     } finally {
