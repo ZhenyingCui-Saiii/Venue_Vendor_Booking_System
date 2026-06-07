@@ -21,6 +21,7 @@ import { favouriteApi } from "@/lib/api/favourite-venue-api";
 import { ApiHirerBooking, bookingApi } from "@/lib/api/booking-api";
 import { complianceApi } from "@/lib/api/compliance-document-api";
 import { userApi } from "@/lib/api/user-api";
+import { authApi } from "@/lib/api/auth-api";
 
 // Nav items
 const navItems = [
@@ -408,9 +409,14 @@ export default function HirerDashboard() {
   };
 
   // Sign out
-  const handleSignOut = () => {
-    localStorage.removeItem(storageKeys.currentUser);
-    router.push("/sign-in");
+  const handleSignOut = async () => {
+    try {
+      await authApi.signOut();
+      
+      router.push("/sign-in");
+    } catch {
+      alert("Signing out failed. Try again later.");
+    } 
   };
 
   // Upload doc
