@@ -3,9 +3,10 @@ import VenueDetailView from "./venue-detail-view";
 //import EditBooking from "./booking-edit-form";
 import { getBookingStatusHeader } from "../lib/booking-helpers";
 import { Booking, BookingStatus, Venue } from "@/lib/common-datatypes";
+import { ApiHirerBooking } from "@/lib/api/booking-api";
 
 interface HirerBookingsViewProps {
-  bookings: Booking[] | null | undefined;
+  bookings: ApiHirerBooking[] | null | undefined;
   venues: Venue[];
   onCancelBooking: (bookingId: number) => void;
 }
@@ -57,9 +58,7 @@ export default function HirerBookingsView({
             <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 mt-2 list-none p-0 m-0 w-full">
               {bookings.map((booking) => {
                 // Get venue
-                const venue = venues.filter(
-                  (venue) => venue.id === booking.venueId,
-                )[0];
+                const venue = booking.venue;
 
                 if (!venue) {
                   return null;
