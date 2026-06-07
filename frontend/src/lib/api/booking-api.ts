@@ -42,16 +42,16 @@ type ApiBaseBooking = {
 };
 
 // Booking response type for hirers
-type ApiHirerBooking = ApiBaseBooking;
+export type ApiHirerBooking = ApiBaseBooking;
 
 // Booking response type for vendors with additional info
-type ApiVendorBooking = ApiBaseBooking & {
+export type ApiVendorBooking = ApiBaseBooking & {
   vendorComment: VendorComment | null;
   applicantSummary?: ApplicantSummary;
 }
 
 // Applicant summary type for vendor booking responses
-type ApplicantSummary = {
+export type ApplicantSummary = {
     averageHirerRating: number | null;
     completedBookingsCount: number;
     complianceScore: number;
