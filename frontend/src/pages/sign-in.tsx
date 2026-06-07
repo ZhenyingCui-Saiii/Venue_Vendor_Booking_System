@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/router";
 import { storageKeys } from "@/lib/storage";
+import { authApi } from "@/lib/api/auth-api";
 
 const slides = [
   "/images/ibrahim-boran-m8YjB0noWiY-unsplash.jpg",
@@ -100,40 +101,9 @@ export default function SignIn() {
 
     try {
       // Sign in
-      const res = await fetch("/api/auth/sign-in", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password }),
-      });
+      const res = await authApi.signIn({ email, password });
 
-      if (!res.ok) {
-        const data = await res.json().catch(() => ({}));
-        setError(data.message || "Login failed. Please check your credentials.");
-        return;
-      }
-
-      const data = await res.json();
-
-      // Save user
-      if (data.token) {
-        localStorage.setItem("vv_token", data.token);
-      }
-      if (data.user) {
-        // Normalize fields before saving
-        const user = normalizeUser(data.user as Record<string, unknown>);
-        localStorage.setItem(storageKeys.currentUser, JSON.stringify(user));
-
-        // Redirect by role
-        if (user.role === "hirer") {
-          router.push("/hirer-dashboard");
-        } else if (user.role === "vendor") {
-          router.push("/vendor-dashboard");
-        } else {
-          router.push("/");
-        }
-      } else {
-        router.push("/");
-      }
+      router.push(res.user.role === "vendor" ? "/vendor-dashboard" : "/hirer-dashboard");
     } catch {
       setError("Could not connect to server. Please try again later.");
     } finally {
