@@ -70,19 +70,19 @@ export default function HirerDashboard() {
 
   // States for venues
   const [venues, setVenues] = useState<Venue[]>([]);
-  const [venuesLoaded, setVenuesLoaded] = useState<boolean>(false);
+  const [venuesLoaded] = useState<boolean>(true);
 
   // States for favourites
   const [favouriteVenueIds, setFavouriteVenueIds] = useState<number[]>([]);
-  const [favouritesLoaded, setFavouritesLoaded] = useState<boolean>(false);
+  const [favouritesLoaded] = useState<boolean>(true);
 
   // States for bookings
   const [bookings, setBookings] = useState<Booking[]>([]);
-  const [bookingsLoaded, setBookingsLoaded] = useState<boolean>(false);
+  const [bookingsLoaded] = useState<boolean>(true);
 
   // States for compliance docs
   const [complianceDocs, setComplianceDocs] = useState<ComplianceDoc[]>([]);
-  const [complianceDocsLoaded, setComplianceDocsLoaded] = useState<boolean>(false);
+  const [complianceDocsLoaded] = useState<boolean>(true);
 
   // States for reputation & history tab
   const [reputationScore, setReputationScore] = useState<number>(0);
@@ -133,7 +133,7 @@ export default function HirerDashboard() {
     async function fetchFavourites() {
       try {
         const res = await favouriteApi.getAll();
-        setFavouriteVenueIds(res.map((favVenue) => favVenue.id));
+        setFavouriteVenueIds(res.map((favVenue) => favVenue.venueId));
 
         // Local fallback
       } catch {
@@ -270,8 +270,6 @@ export default function HirerDashboard() {
     setFavouriteVenueIds((prev: number[]) =>
       isRemoving ? prev.filter((id) => id !== venueId) : [...prev, venueId],
     );
-
-    const token = localStorage.getItem("vv_token");
 
     try {
       if (isRemoving) {
@@ -427,8 +425,6 @@ export default function HirerDashboard() {
       cancelledAt: currentDate.toISOString(),
       status: localStatus,
     };
-
-    const token = localStorage.getItem("vv_token");
 
     try {
       // Try backend first
