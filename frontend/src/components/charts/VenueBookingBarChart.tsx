@@ -24,7 +24,7 @@ export default function VenueBookingBarChart({
   title = "Bookings per venue",
 }: VenueBookingBarChartProps) {
   // Data comes from parent
-  const data = venues && venues.length > 0 ? venues : SAMPLE;
+  const data = venues ?? SAMPLE;
   const max = Math.max(...data.map((d) => d.count), 1);
 
   if (data.length === 0) {

@@ -30,7 +30,7 @@ export default function ActiveHirersChart({
   title = "Most active hirers",
 }: ActiveHirersChartProps) {
   // Data comes from parent
-  const data = hirers && hirers.length > 0 ? hirers : SAMPLE;
+  const data = hirers ?? SAMPLE;
   const total = data.reduce((sum, d) => sum + d.count, 0) || 1;
 
   if (data.length === 0) {
