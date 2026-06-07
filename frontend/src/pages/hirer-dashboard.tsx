@@ -5,15 +5,12 @@ import { storageKeys, readStorage } from "@/lib/storage";
 import FavouriteVenues from "./favourite-venues";
 import Bookings from "./hirer-bookings";
 import VenueList from "@/components/venue-list";
-import { User } from "@/lib/common-datatypes";
+import { HirerRating, User } from "@/lib/common-datatypes";
 import HirerReputationView from "@/components/hirer-reputation";
 import {
-  Booking,
   ComplianceDoc,
-  LATE_BOOKING_CANCELLATION,
   MAX_UPLOAD_FILE_SIZE,
   SUPPORTED_FILE_TYPES,
-  VendorComment,
   Venue,
 } from "@/lib/common-datatypes";
 import { venueApi } from "@/lib/api/venue-api";
@@ -32,15 +29,6 @@ const navItems = [
   { key: "bookings", label: "Bookings" },
   { key: "history", label: "Reputation & History" },
 ];
-
-// Sample comment
-const exampleVendorComment: VendorComment = {
-  id: 1,
-  bookingId: 7,
-  text: "Very professional and easy to work with. Communication was clear throughout the booking process, and the venue was left in excellent condition after the event.",
-  createdAt: new Date().toISOString(),
-  updatedAt: new Date().toISOString(),
-};
 
 export default function HirerDashboard() {
   // States for routing
@@ -88,9 +76,7 @@ export default function HirerDashboard() {
 
   // States for reputation & history tab
   const [reputationScore, setReputationScore] = useState<number>(0);
-  const [vendorReviews, setVendorReviews] = useState<VendorComment[]>([
-    exampleVendorComment,
-  ]);
+  const [hirerRatings, setHirerRatings] = useState<HirerRating[]>([]);
 
   // Booking success message
   const [successMessage, setSuccessMessage] = useState("");
@@ -635,7 +621,7 @@ export default function HirerDashboard() {
               onCancelBooking={cancelBooking}
               venues={venues}
               reputationScore={reputationScore}
-              vendorComments={vendorReviews}
+              hirerRatings={hirerRatings}
             />
           )}
         </div>

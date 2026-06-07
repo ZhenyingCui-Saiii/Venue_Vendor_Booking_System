@@ -1,13 +1,13 @@
 import { ApiHirerBooking } from "@/lib/api/booking-api";
 import HirerBookingsView from "./hirer-bookings-view";
-import { VendorComment, Venue } from "@/lib/common-datatypes";
+import { HirerRating, Venue } from "@/lib/common-datatypes";
 
 // Properties of reputation view component for hirers
 interface HirerReputationViewProps {
   venues: Venue[];
   bookings: ApiHirerBooking[];
   onCancelBooking: (bookingId: number) => void;
-  vendorComments: VendorComment[];
+  hirerRatings: HirerRating[];
   reputationScore: number;
 }
 
@@ -16,7 +16,7 @@ export default function HirerReputationView({
   venues,
   bookings,
   onCancelBooking,
-  vendorComments,
+  hirerRatings,
   reputationScore,
 }: HirerReputationViewProps) {
   return (
@@ -36,16 +36,16 @@ export default function HirerReputationView({
       <div>
         <h2 className="text-sm font-semibold text-gray-700 mb-3">Reviews from vendors</h2>
         {/* Show empty state */}
-        {!vendorComments || vendorComments.length === 0 ? (
+        {!hirerRatings || hirerRatings.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-12 text-center bg-white rounded-xl border border-gray-100">
             <p className="text-gray-400 text-sm font-medium">No reviews yet.</p>
             <p className="text-gray-300 text-xs mt-1">Reviews appear after completed bookings.</p>
           </div>
         ) : (
           <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 list-none p-0 m-0">
-            {vendorComments.map((comment) => (
+            {hirerRatings.map((hirerRating) => (
               <li
-                key={comment.id}
+                key={hirerRating.id}
                 className="bg-white rounded-xl shadow-sm border border-gray-100 p-4 flex flex-col gap-2"
               >
                 <div className="flex items-center gap-1.5 text-xs text-gray-400">
@@ -55,9 +55,9 @@ export default function HirerReputationView({
                     <line x1="8" y1="2" x2="8" y2="6" />
                     <line x1="3" y1="10" x2="21" y2="10" />
                   </svg>
-                  {new Date(comment.createdAt).toLocaleDateString()}
+                  {new Date(hirerRating.createdAt).toLocaleDateString()}
                 </div>
-                <p className="text-xs text-gray-600 leading-relaxed">{comment.text}</p>
+                <p className="text-xs text-gray-600 leading-relaxed">{hirerRating.rating}/5: {hirerRating.comment}</p>
               </li>
             ))}
           </ul>
