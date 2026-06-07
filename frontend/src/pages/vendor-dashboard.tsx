@@ -171,6 +171,7 @@ export default function VendorDashboard() {
       bookingId: app.id,
       text,
       createdAt: new Date().toLocaleDateString(),
+      updatedAt: new Date().toLocaleDateString(),
     };
     const next = [...updated, newComment];
     setComments(next);

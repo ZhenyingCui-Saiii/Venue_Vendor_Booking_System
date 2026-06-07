@@ -35,6 +35,7 @@ const exampleVendorComment: VendorComment = {
   bookingId: 7,
   text: "Very professional and easy to work with. Communication was clear throughout the booking process, and the venue was left in excellent condition after the event.",
   createdAt: new Date().toISOString(),
+  updatedAt: new Date().toISOString(),
 };
 
 export default function HirerDashboard() {
