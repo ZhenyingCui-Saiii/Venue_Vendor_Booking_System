@@ -5,7 +5,7 @@ import { storageKeys, readStorage } from "@/lib/storage";
 import FavouriteVenues from "./favourite-venues";
 import Bookings from "./hirer-bookings";
 import VenueList from "@/components/venue-list";
-import { HirerRating, User } from "@/lib/common-datatypes";
+import { User } from "@/lib/common-datatypes";
 import HirerReputationView from "@/components/hirer-reputation";
 import {
   ComplianceDoc,
@@ -17,8 +17,9 @@ import { venueApi } from "@/lib/api/venue-api";
 import { favouriteApi } from "@/lib/api/favourite-venue-api";
 import { ApiHirerBooking, bookingApi } from "@/lib/api/booking-api";
 import { complianceApi } from "@/lib/api/compliance-document-api";
-import { userApi } from "@/lib/api/user-api";
+import { UserReputationResponse, userApi } from "@/lib/api/user-api";
 import { authApi } from "@/lib/api/auth-api";
+import { ALL_COMPLIANCE_DOCUMENTS } from "../lib/common-datatypes";
 
 // Nav items
 const navItems = [
@@ -75,8 +76,13 @@ export default function HirerDashboard() {
     useState<boolean>(false);
 
   // States for reputation & history tab
-  const [reputationScore, setReputationScore] = useState<number>(0);
-  const [hirerRatings, setHirerRatings] = useState<HirerRating[]>([]);
+  const [complianceScore, setComplianceScore] = useState<number>(0);
+  const [reputation, setReputation] = useState<UserReputationResponse | null>(
+    null,
+  );
+  const [reputationLoaded, setReputationLoaded] = useState<boolean>(false);
+  const [reputationFetchLoading, setReputationFetchLoading] =
+    useState<boolean>(false);
 
   // Booking success message
   const [successMessage, setSuccessMessage] = useState("");
@@ -200,7 +206,7 @@ export default function HirerDashboard() {
         if (ignore) return;
 
         setComplianceDocs(res.documents);
-        setReputationScore(res.complianceScore);
+        setComplianceScore(res.complianceScore);
 
         // Local fallback
       } catch {
@@ -219,18 +225,6 @@ export default function HirerDashboard() {
     };
   }, []);
 
-  // Update score
-  const computeAndSetReputationScore = (documents: ComplianceDoc[]) => {
-    // If no docs, set score to 0
-    if (documents.length === 0) {
-      setReputationScore(0);
-      return;
-    }
-
-    // Update state
-    setReputationScore(reputationScore);
-  };
-
   // Venues by id
   const venuesById = useMemo(
     () => new Map(venues.map((venue: Venue) => [venue.id, venue])),
@@ -245,6 +239,35 @@ export default function HirerDashboard() {
         .filter((venue): venue is Venue => Boolean(venue)),
     [favouriteVenueIds, venuesById],
   );
+
+  // Load reputation
+  useEffect(() => {
+    let ignore = false;
+
+    async function fetchReputation() {
+      setReputationLoaded(false);
+      setReputationFetchLoading(true);
+
+      try {
+        const res = await userApi.getReputation();
+
+        if (!ignore) setReputation(res);
+      } catch {
+        if (!ignore) setReputation(null);
+      } finally {
+        if (!ignore) {
+          setReputationLoaded(true);
+          setReputationFetchLoading(false);
+        }
+      }
+    }
+
+    fetchReputation();
+
+    return () => {
+      ignore = true;
+    };
+  }, []);
 
   if (!currentUserLoaded) {
     return (
@@ -333,6 +356,7 @@ export default function HirerDashboard() {
         numGuests,
         startAt: startDate,
         endAt: endDate,
+        hirerNote: hirerNote.trim() || undefined,
       });
 
       if (res) {
@@ -434,7 +458,7 @@ export default function HirerDashboard() {
       ]);
 
       const refreshed = await complianceApi.getMine();
-      setReputationScore(refreshed.complianceScore);
+      setComplianceScore(refreshed.complianceScore);
     } catch {
       alert("Uploading document failed");
     }
@@ -561,7 +585,7 @@ export default function HirerDashboard() {
             <ProfileSection
               onSave={handleProfileSave}
               complianceDocs={complianceDocs}
-              reputationScore={reputationScore}
+              complianceScore={complianceScore}
               onUploadComplianceDoc={handleComplianceDocUpload}
             />
           )}
@@ -617,8 +641,10 @@ export default function HirerDashboard() {
               bookings={bookings.toReversed()}
               onCancelBooking={cancelBooking}
               venues={venues}
-              reputationScore={reputationScore}
-              hirerRatings={hirerRatings}
+              complianceScore={complianceScore}
+              reputation={reputation}
+              reputationLoaded={reputationLoaded}
+              reputationFetchLoading={reputationFetchLoading}
             />
           )}
         </div>
@@ -630,14 +656,14 @@ export default function HirerDashboard() {
 interface ProfileSectionProps {
   onSave: (updatedUser: User) => void;
   complianceDocs: ComplianceDoc[];
-  reputationScore: number;
+  complianceScore: number;
   onUploadComplianceDoc: (documentType: string, file: File) => void;
 }
 
 function ProfileSection({
   onSave,
   complianceDocs,
-  reputationScore,
+  complianceScore,
   onUploadComplianceDoc,
 }: ProfileSectionProps) {
   // User profile states
@@ -909,55 +935,57 @@ function ProfileSection({
         {/** Show credibility score based on compliance docs */}
         <div className="mb-4 rounded-lg border border-blue-100 bg-blue-50 px-4 py-3 text-sm text-blue-700">
           Credibility Score:{" "}
-          <span className="font-semibold">{reputationScore}%</span>
+          <span className="font-semibold">{complianceScore}%</span>
         </div>
 
         {/** Render compliance docs list */}
         <div className="flex flex-col gap-4">
-          {complianceDocs.map((doc) => (
-            <div
-              key={doc.id}
-              className="rounded-lg border border-gray-200 p-4 flex flex-col gap-2"
-            >
-              <div className="flex items-center justify-between gap-4">
-                {/** Doc info */}
-                <div>
-                  <p className="text-sm font-semibold text-gray-800">
-                    {doc.mimeType}
-                  </p>
-                  <p className="text-xs text-gray-500">{doc.documentType}</p>
+          {ALL_COMPLIANCE_DOCUMENTS.map((doc) => {
+            const uploadedDoc = complianceDocs.find(
+              (doc) => doc.documentType === doc.documentType,
+            );
+
+            return (
+              <div
+                key={doc.documentType}
+                className="rounded-lg border border-gray-200 p-4 flex flex-col gap-2"
+              >
+                <p>{doc.label}</p>
+                <p>{doc.required ? "Required" : "Optional"}</p>
+
+                <div className="flex items-center justify-between gap-4">
+                  {/** Upload button */}
+                  <label className="cursor-pointer rounded-full border border-blue-200 px-4 py-1.5 text-xs font-medium text-blue-600 hover:bg-blue-600 hover:text-white transition-colors">
+                    Upload
+                    <input
+                      type="file"
+                      accept=".pdf,.jpg,.jpeg,.png,.webp"
+                      className="hidden"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (!file) return;
+                        onUploadComplianceDoc(doc.documentType, file);
+                        e.currentTarget.value = "";
+                      }}
+                    />
+                  </label>
                 </div>
 
-                {/** Upload button */}
-                <label className="cursor-pointer rounded-full border border-blue-200 px-4 py-1.5 text-xs font-medium text-blue-600 hover:bg-blue-600 hover:text-white transition-colors">
-                  Upload
-                  <input
-                    type="file"
-                    accept=".pdf,.jpg,.jpeg,.png,.webp"
-                    className="hidden"
-                    onChange={(e) => {
-                      const file = e.target.files?.[0];
-                      if (!file) return;
-                      onUploadComplianceDoc(doc.documentType, file);
-                      e.currentTarget.value = "";
-                    }}
-                  />
-                </label>
+                {/** Show uploaded doc file and date or placeholder */}
+                <div className="text-xs text-gray-500">
+                  {uploadedDoc ? (
+                    <>
+                      Uploaded:{" "}
+                      {new Date(uploadedDoc.uploadedAt).toLocaleDateString()}
+                      {uploadedDoc.fileName ? ` • ${uploadedDoc.fileName}` : ""}
+                    </>
+                  ) : (
+                    "No file uploaded yet."
+                  )}
+                </div>
               </div>
-
-              {/** Show uploaded doc file and date or placeholder */}
-              <div className="text-xs text-gray-500">
-                {doc.uploadedAt ? (
-                  <>
-                    Uploaded: {new Date(doc.uploadedAt).toLocaleDateString()}
-                    {doc.fileName ? ` • ${doc.fileName}` : ""}
-                  </>
-                ) : (
-                  "No file uploaded yet."
-                )}
-              </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       </div>
     </div>

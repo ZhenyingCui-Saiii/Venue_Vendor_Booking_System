@@ -1,4 +1,4 @@
-import { User } from "../common-datatypes";
+import { HirerRating, User } from "../common-datatypes";
 import { apiRequest } from "./api-base";
 
 // Hirer reputation
@@ -13,8 +13,7 @@ export type UserReputationResponse = {
     eventName: string;
     startAt: string;
     endAt: string;
-    rating: number | null;
-    comment: string | null;
+    rating: HirerRating | null;
   }[];
 };
 
