@@ -89,9 +89,25 @@ export const bookingApi = {
     return apiRequest<ApiHirerBooking[] | ApiVendorBooking[]>("/bookings", { auth: true });
   },
 
+  getHirerBookings() {
+    return apiRequest<ApiHirerBooking[]>("/bookings", { auth: true });
+  },
+
+  getVendorBookings() {
+    return apiRequest<ApiVendorBooking[]>("/bookings", { auth: true });
+  },
+
   // Get single booking with different response type depending on user role
   getOne(bookingId: number) {
     return apiRequest<ApiHirerBooking| ApiVendorBooking>(`/bookings/${bookingId}`, { auth: true });
+  },
+
+  getOneHirerBooking(bookingId: number) {
+    return apiRequest<ApiHirerBooking>(`/bookings/${bookingId}`, { auth: true });
+  },
+
+  getOneVendorBooking(bookingId: number) {
+    return apiRequest<ApiVendorBooking>(`/bookings/${bookingId}`, { auth: true });
   },
 
   // Make booking for hirers
