@@ -12,6 +12,7 @@ export interface FavouriteVenuesProps {
     numGuests: number,
     startDate: string,
     endDate: string,
+    hirerNote: string,
     price: number,
   ) => void;
 }

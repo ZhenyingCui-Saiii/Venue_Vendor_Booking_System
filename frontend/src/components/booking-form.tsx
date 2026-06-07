@@ -17,6 +17,7 @@ interface BookingProps {
     numGuests: number,
     startDate: string,
     endDate: string,
+    hirerNote: string,
     price: number,
   ) => void;
 }
@@ -33,6 +34,7 @@ export default function Booking({ venue, onBack, onSubmit }: BookingProps) {
     nextDay.setDate(nextDay.getDate() + 1);
     return nextDay;
   });
+  const [hirerNote, setHirerNote] = useState<string>("");
 
   // Error states for invalid/not given input
   const [errors, setErrors] = useState<BookingFormErrors>({});
@@ -66,6 +68,7 @@ export default function Booking({ venue, onBack, onSubmit }: BookingProps) {
       numExpectedGuests,
       startDate.toISOString(),
       endDate.toISOString(),
+      hirerNote,
       calculatedPrice,
     );
 
@@ -132,6 +135,7 @@ export default function Booking({ venue, onBack, onSubmit }: BookingProps) {
 
           {/** Form for user input */}
           <div className="flex flex-col gap-5">
+            {/** Event name */}
             <div>
               <label className="block text-xs text-gray-500 mb-1">
                 Event name <span className="text-red-400">*</span>
@@ -147,6 +151,7 @@ export default function Booking({ venue, onBack, onSubmit }: BookingProps) {
               )}
             </div>
 
+            {/** Number of expected guests */}
             <div>
               <label className="block text-xs text-gray-500 mb-1">
                 Number of expected guests{" "}
@@ -170,7 +175,9 @@ export default function Booking({ venue, onBack, onSubmit }: BookingProps) {
               )}
             </div>
 
+            {/** Time range of booking */}
             <div className="grid grid-cols-2 gap-4">
+              {/** Start date */}
               <div>
                 <label className="block text-xs text-gray-500 mb-1">
                   Start date <span className="text-red-400">*</span>
@@ -194,6 +201,7 @@ export default function Booking({ venue, onBack, onSubmit }: BookingProps) {
                 )}
               </div>
 
+              {/** End date */}
               <div>
                 <label className="block text-xs text-gray-500 mb-1">
                   End date <span className="text-red-400">*</span>
@@ -214,6 +222,19 @@ export default function Booking({ venue, onBack, onSubmit }: BookingProps) {
                   <p className="text-xs text-red-500 mt-1">{errors.endDate}</p>
                 )}
               </div>
+            </div>
+
+            {/** Hirer note */}
+            <div>
+              <label className="block text-xs text-gray-500 mb-1">
+                Notes for vendor <span className="text-red-400">*</span>
+              </label>
+              <input
+                type="text"
+                placeholder="Add any important additional information for the vendor here."
+                onChange={(e) => setHirerNote(e.target.value)}
+                className="w-full border border-gray-200 rounded-lg px-4 py-2.5 text-sm text-gray-800 placeholder-gray-300 focus:outline-none focus:border-blue-500"
+              />
             </div>
 
             {/** Price display */}

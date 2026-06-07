@@ -18,6 +18,11 @@ import {
   VendorComment,
   Venue,
 } from "@/lib/common-datatypes";
+import { venueApi } from "@/lib/api/venue-api";
+import { favouriteApi } from "@/lib/api/favourite-venue-api";
+import { bookingApi } from "@/lib/api/booking-api";
+import { complianceApi } from "@/lib/api/compliance-document-api";
+import { userApi } from "@/lib/api/user-api";
 
 // Nav items
 const navItems = [
@@ -99,57 +104,9 @@ export default function HirerDashboard() {
     async function fetchVenues() {
       setVenuesFetchLoading(true);
       try {
-        const res = await fetch("/api/venues");
-        if (res.ok) {
-          const data = await res.json();
-          const raw: Record<string, unknown>[] = Array.isArray(data)
-            ? data
-            : Array.isArray(data.venues)
-            ? data.venues
-            : [];
+        const res = await venueApi.getAll();
 
-          const mapped: Venue[] = raw.map((v) => ({
-            id: Number(v.id ?? v.venue_id ?? 0),
-            vendorId: Number(v.vendorId ?? v.vendor_id ?? 0),
-            name: String(v.name ?? ""),
-            description: String(v.description ?? ""),
-            address: String(v.address ?? ""),
-            latitude: v.latitude != null ? Number(v.latitude) : undefined,
-            longitude: v.longitude != null ? Number(v.longitude) : undefined,
-            capacity: Number(v.capacity ?? 0),
-            pricePerHour: Number(v.pricePerHour ?? v.price_per_hour ?? 0),
-            imageUrl:
-              v.imageUrl != null
-                ? String(v.imageUrl)
-                : v.image_url != null
-                ? String(v.image_url)
-                : undefined,
-            isFeatured: Boolean(v.isFeatured ?? v.is_featured ?? false),
-            isActive: Boolean(v.isActive ?? v.is_active ?? true),
-            createdAt: String(v.createdAt ?? v.created_at ?? new Date().toISOString()),
-            updatedAt: String(v.updatedAt ?? v.updated_at ?? new Date().toISOString()),
-            // Map keywords 
-            keywords: Array.isArray(v.keywords)
-              ? (v.keywords as unknown[]).map((k) =>
-                  typeof k === "string"
-                    ? k
-                    : String((k as Record<string, unknown>).keyword ?? k)
-                )
-              : typeof v.keywords === "string"
-              ? (v.keywords as string).split(",").map((s) => s.trim()).filter(Boolean)
-              : Array.isArray(v.tags)
-              ? (v.tags as unknown[]).map((k) =>
-                  typeof k === "string"
-                    ? k
-                    : String((k as Record<string, unknown>).keyword ?? k)
-                )
-              : typeof v.tags === "string"
-              ? (v.tags as string).split(",").map((s) => s.trim()).filter(Boolean)
-              : undefined,
-          }));
-
-          setStoredVenues(mapped);
-        }
+        setStoredVenues(res);
         // Local fallback
       } catch {
         // Local fallback
@@ -175,26 +132,10 @@ export default function HirerDashboard() {
     if (!favouritesLoaded) return;
 
     async function fetchFavourites() {
-      const token = localStorage.getItem("vv_token");
       try {
-        const res = await fetch("/api/favourites", {
-          headers: token ? { Authorization: `Bearer ${token}` } : {},
-        });
-        if (res.ok) {
-          const data = await res.json();
-          const raw: Record<string, unknown>[] = Array.isArray(data)
-            ? data
-            : Array.isArray(data.favourites)
-            ? data.favourites
-            : [];
+        const res = await favouriteApi.getAll();
+        setFavouriteVenueIds(res.map((favVenue) => favVenue.id));
 
-          // Get venue ids
-          const ids = raw
-            .map((f) => Number(f.venueId ?? f.venue_id ?? 0))
-            .filter(Boolean);
-
-          setFavouriteVenueIds(ids);
-        }
         // Local fallback
       } catch {
         // Local fallback
@@ -222,51 +163,29 @@ export default function HirerDashboard() {
 
     async function fetchBookings() {
       setBookingsFetchLoading(true);
-      const token = localStorage.getItem("vv_token");
+
       try {
-        const res = await fetch("/api/bookings/my", {
-          headers: token ? { Authorization: `Bearer ${token}` } : {},
-        });
-        if (res.ok) {
-          const data = await res.json();
-          const raw: Record<string, unknown>[] = Array.isArray(data)
-            ? data
-            : Array.isArray(data.bookings)
-            ? data.bookings
-            : [];
+        const res = await bookingApi.getHirerBookings();
+        setStoredBookings(
+          res.map((apiBooking) => ({
+            id: apiBooking.id,
+            hirerId: apiBooking.hirer.id,
+            venueId: apiBooking.venue.id,
+            vendorId: apiBooking.vendor.id,
+            eventName: apiBooking.eventName,
+            numGuests: apiBooking.numGuests,
+            startAt: apiBooking.startAt,
+            endAt: apiBooking.endAt,
+            totalPrice: apiBooking.totalPrice,
+            status: apiBooking.status,
+            hirerNote: apiBooking.hirerNote,
+            statusChangedAt: apiBooking.statusChangedAt,
+            cancelledAt: apiBooking.cancelledAt,
+            createdAt: apiBooking.createdAt,
+            updatedAt: apiBooking.updatedAt,
+          })),
+        );
 
-          const mapped: Booking[] = raw.map((b) => ({
-            id: Number(b.id ?? b.booking_id ?? 0),
-            hirerId: Number(b.hirerId ?? b.hirer_id ?? 0),
-            venueId: Number(b.venueId ?? b.venue_id ?? 0),
-            vendorId: Number(b.vendorId ?? b.vendor_id ?? 0),
-            eventName: String(b.eventName ?? b.event_name ?? ""),
-            numGuests: Number(b.numGuests ?? b.num_guests ?? 0),
-            startAt: String(b.startAt ?? b.start_at ?? b.startDate ?? b.start_date ?? ""),
-            endAt: String(b.endAt ?? b.end_at ?? b.endDate ?? b.end_date ?? ""),
-            totalPrice: Number(b.totalPrice ?? b.total_price ?? 0),
-            status: String(b.status ?? "pending") as Booking["status"],
-            hirerNote: b.hirerNote != null
-              ? String(b.hirerNote)
-              : b.hirer_note != null
-              ? String(b.hirer_note)
-              : undefined,
-            statusChangedAt: b.statusChangedAt != null
-              ? String(b.statusChangedAt)
-              : b.status_changed_at != null
-              ? String(b.status_changed_at)
-              : undefined,
-            cancelledAt: b.cancelledAt != null
-              ? String(b.cancelledAt)
-              : b.cancelled_at != null
-              ? String(b.cancelled_at)
-              : undefined,
-            createdAt: String(b.createdAt ?? b.created_at ?? new Date().toISOString()),
-            updatedAt: String(b.updatedAt ?? b.updated_at ?? new Date().toISOString()),
-          }));
-
-          setStoredBookings(mapped);
-        }
         // Local fallback
       } catch {
         // Local fallback
@@ -292,42 +211,13 @@ export default function HirerDashboard() {
     if (!complianceDocsLoaded) return;
 
     async function fetchDocs() {
-      const token = localStorage.getItem("vv_token");
       try {
-        const res = await fetch("/api/compliance-docs", {
-          headers: token ? { Authorization: `Bearer ${token}` } : {},
-        });
-        if (res.ok) {
-          const data = await res.json();
-          const raw: Record<string, unknown>[] = Array.isArray(data)
-            ? data
-            : Array.isArray(data.documents)
-            ? data.documents
-            : [];
+        const res = await complianceApi.getMine();
 
-          // Skip if empty
-          if (raw.length > 0) {
-            const mapped: ComplianceDoc[] = raw.map((d) => ({
-              id: Number(d.id ?? d.document_id ?? 0),
-              hirerId: Number(d.hirerId ?? d.hirer_id ?? 0),
-              documentType: String(d.documentType ?? d.document_type ?? ""),
-              fileName: String(d.fileName ?? d.file_name ?? ""),
-              mimeType: String(d.mimeType ?? d.mime_type ?? ""),
-              sizeBytes: Number(d.sizeBytes ?? d.size_bytes ?? 0),
-              fileData: d.fileData != null
-                ? String(d.fileData)
-                : d.file_data != null
-                ? String(d.file_data)
-                : undefined,
-              score: Number(d.score ?? 0),
-              required: Boolean(d.required ?? false),
-              verified: Boolean(d.verified ?? false),
-              uploadedAt: String(d.uploadedAt ?? d.uploaded_at ?? ""),
-            }));
-            setComplianceDocs(mapped);
-          }
-          // Local fallback
-        }
+        setComplianceDocs(res.documents);
+        setReputationScore(res.complianceScore);
+
+        // Local fallback
       } catch {
         // Local fallback
       }
@@ -414,9 +304,7 @@ export default function HirerDashboard() {
 
     // Update now
     setFavouriteVenueIds((prev: number[]) =>
-      isRemoving
-        ? prev.filter((id) => id !== venueId)
-        : [...prev, venueId],
+      isRemoving ? prev.filter((id) => id !== venueId) : [...prev, venueId],
     );
 
     const token = localStorage.getItem("vv_token");
@@ -424,20 +312,10 @@ export default function HirerDashboard() {
     try {
       if (isRemoving) {
         // Remove favourite
-        await fetch(`/api/favourites/${venueId}`, {
-          method: "DELETE",
-          headers: token ? { Authorization: `Bearer ${token}` } : {},
-        });
+        await favouriteApi.remove(venueId);
       } else {
         // Add favourite
-        await fetch("/api/favourites", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            ...(token ? { Authorization: `Bearer ${token}` } : {}),
-          },
-          body: JSON.stringify({ venueId }),
-        });
+        await favouriteApi.add(venueId);
       }
       // Local fallback
     } catch {
@@ -450,21 +328,14 @@ export default function HirerDashboard() {
     const currentFavouriteIds = favouriteVenueIds;
 
     setFavouriteVenueIds(reordered.map((venue: Venue) => venue.id));
-    
-    const token = localStorage.getItem("vv_token");
 
     try {
-      const result = await fetch("/api/favourites/order", {
-        method: "PUT",
-        headers: {
-          "Content-Type": "application/json",
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-        body: JSON.stringify({ venueIds: reordered.map((venue) => venue.id) }),
-      });
+      const result = favouriteApi.updateOrder(favouriteVenueIds); 
 
-      if (!result.ok) {
-        alert(`Reordering venues failed ${result.status}: ${result.statusText}`);
+      if (!result) {
+        alert(
+          `Reordering venues failed.`,
+        );
         setFavouriteVenueIds(currentFavouriteIds);
       }
     } catch (error) {
@@ -480,11 +351,14 @@ export default function HirerDashboard() {
     numGuests: number,
     startDate: string,
     endDate: string,
+    hirerNote: string,
     totalPrice: number,
   ) => {
     const vendorId = storedVenues.find((v) => v.id === venueId)?.vendorId;
     if (vendorId === undefined || vendorId === null) {
-      console.error("No venue found with given venue id or venue has no vendor id.");
+      console.error(
+        "No venue found with given venue id or venue has no vendor id.",
+      );
       return;
     }
 
@@ -505,43 +379,33 @@ export default function HirerDashboard() {
       endAt: endDate,
       totalPrice,
       status: "pending",
+      hirerNote,
+      statusChangedAt: null,
+      cancelledAt: null,
       createdAt: Date.now().toString(),
       updatedAt: Date.now().toString(),
     };
 
     let bookingToSave = localBooking;
 
-    const token = localStorage.getItem("vv_token");
-
     try {
-      const res = await fetch("/api/bookings", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-        body: JSON.stringify({
+      const res = await bookingApi.create({
           venueId,
-          hirerId: currentUser.id,
           eventName,
           numGuests,
           startAt: startDate,
           endAt: endDate,
-          totalPrice,
-          status: "pending",
-        }),
       });
 
-      if (res.ok) {
-        const data = await res.json();
+      if (res) {
         // Use backend id
-        if (data && data.id) {
+        if (res && res.id) {
           bookingToSave = {
             ...localBooking,
-            id: data.id,
-            vendorId: data.vendorId ?? vendorId,
-            createdAt: data.createdAt ?? localBooking.createdAt,
-            updatedAt: data.updatedAt ?? localBooking.updatedAt,
+            id: res.id,
+            vendorId: res.vendor.id ?? vendorId,
+            createdAt: res.createdAt ?? localBooking.createdAt,
+            updatedAt: res.updatedAt ?? localBooking.updatedAt,
           };
         }
       }
@@ -604,22 +468,15 @@ export default function HirerDashboard() {
 
     try {
       // Try backend first
-      const res = await fetch(`/api/bookings/${bookingId}/cancel`, {
-        method: "PATCH",
-        headers: {
-          "Content-Type": "application/json",
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-      });
+      const res = await bookingApi.cancel(bookingId);
 
-      if (res.ok) {
-        const data = await res.json();
+      if (res) {
         // Use backend status
-        if (data && data.status) {
+        if (res && res.status) {
           finalBooking = {
             ...finalBooking,
-            status: (data.status as Booking["status"]) ?? localStatus,
-            cancelledAt: data.cancelledAt ?? finalBooking.cancelledAt,
+            status: (res.status as Booking["status"]) ?? localStatus,
+            cancelledAt: res.cancelledAt ?? finalBooking.cancelledAt,
           };
         }
       }
@@ -672,44 +529,35 @@ export default function HirerDashboard() {
     // Image check not implemented yet for calculation
 
     const uploadedAt = new Date().toISOString();
-    const docType = complianceDocs.find((d) => d.id === docId)?.documentType ?? "";
+    const docType =
+      complianceDocs.find((d) => d.id === docId)?.documentType ?? "";
     const token = localStorage.getItem("vv_token");
 
     try {
       // Upload file
-      const formData = new FormData();
-      formData.append("file", file);
-      formData.append("documentType", docType);
-      if (currentUser?.id) formData.append("hirerId", String(currentUser.id));
+      const res = await complianceApi.upload(docType, file);
 
-      const res = await fetch("/api/compliance-docs", {
-        method: "POST",
-        headers: token ? { Authorization: `Bearer ${token}` } : {},
-        body: formData,
-      });
-
-      if (res.ok) {
-        const data = await res.json();
-        // Use backend result
-        if (data && (data.id || data.document_id)) {
-          setComplianceDocs((prev) =>
-            prev.map((doc) =>
-              doc.id === docId
-                ? {
-                    ...doc,
-                    id: Number(data.id ?? data.document_id ?? doc.id),
-                    uploadedAt: String(data.uploadedAt ?? data.uploaded_at ?? uploadedAt),
-                    fileName: String(data.fileName ?? data.file_name ?? file.name),
-                    mimeType: String(data.mimeType ?? data.mime_type ?? file.type),
-                    sizeBytes: Number(data.sizeBytes ?? data.size_bytes ?? file.size),
-                    verified: Boolean(data.verified ?? false),
-                    score: Number(data.score ?? score),
-                  }
-                : doc,
-            ),
-          );
-          return;
-        }
+      // Use backend result
+      if (res && res.id) {
+        setComplianceDocs((prev) =>
+          prev.map((doc) =>
+            doc.id === docId
+              ? {
+                  ...doc,
+                  id: Number(res.id ?? res.id ?? doc.id),
+                  uploadedAt: String(
+                    res.uploadedAt ?? res.uploadedAt ?? uploadedAt,
+                  ),
+                  fileName: String(res.fileName ?? res.fileName ?? file.name),
+                  mimeType: String(res.mimeType ?? res.mimeType ?? file.type),
+                  sizeBytes: Number(
+                    res.sizeBytes ?? res.sizeBytes ?? file.size,
+                  ),
+                }
+              : doc,
+          ),
+        );
+        return;
       }
       // Local fallback
     } catch {
@@ -810,15 +658,13 @@ export default function HirerDashboard() {
                 {
                   label: "Pending Bookings",
                   value: bookings.filter(
-                    (booking) =>
-                      booking.status === "pending",
+                    (booking) => booking.status === "pending",
                   ).length,
                 },
                 {
                   label: "Confirmed Bookings",
                   value: bookings.filter(
-                    (booking) =>
-                      booking.status === "confirmed",
+                    (booking) => booking.status === "confirmed",
                   ).length,
                 },
               ].map((card) => (
@@ -957,21 +803,20 @@ function ProfileSection({
 
       if (token) {
         try {
-          const res = await fetch("/api/user/me", {
-            headers: { Authorization: `Bearer ${token}` },
-          });
-          if (res.ok) {
-            const user = await res.json();
-            // Map user fields
-            setFirstName(String(user.firstName ?? user.first_name ?? ""));
-            setLastName(String(user.lastName ?? user.last_name ?? ""));
-            setPhone(String(user.phone ?? ""));
-            setBio(String(user.bio ?? ""));
-            setEmail(String(user.email ?? ""));
-            setAvatar((user.avatarUrl ?? user.avatar_url ?? null) as string | null);
-            setJoinedDate(String(user.createdAt ?? user.created_at ?? ""));
-            return;
-          }
+          const res = await userApi.getMe();
+
+          const user = res;
+          // Map user fields
+          setFirstName(String(user.firstName ?? user.firstName ?? ""));
+          setLastName(String(user.lastName ?? user.lastName ?? ""));
+          setPhone(String(user.phone ?? ""));
+          setBio(String(user.bio ?? ""));
+          setEmail(String(user.email ?? ""));
+          setAvatar(
+            (user.avatarUrl ?? user.avatarUrl ?? null) as string | null,
+          );
+          setJoinedDate(String(user.createdAt ?? user.createdAt ?? ""));
+          return;
         } catch {
           // Local fallback
         }
@@ -1025,47 +870,60 @@ function ProfileSection({
       return;
     }
 
-    const token = localStorage.getItem("vv_token");
+    try {
+      const res = userApi.updateMe({
+        firstName: firstName.trim(),
+        lastName: lastName.trim(),
+        phone: phone.trim(),
+        bio: bio.trim(),
+      });
 
-    if (token) {
-      try {
-        const res = await fetch("/api/user/me", {
-          method: "PUT",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
-          },
-          body: JSON.stringify({
-            firstName: firstName.trim(),
-            lastName: lastName.trim(),
-            phone: phone.trim(),
-            bio: bio.trim(),
-          }),
-        });
-        if (res.ok) {
-          setSuccess("Profile updated successfully.");
-          onSave(firstName.trim());
-          // Sync local
-          const current = JSON.parse(localStorage.getItem(storageKeys.currentUser) || "{}");
-          localStorage.setItem(storageKeys.currentUser, JSON.stringify({ ...current, firstName: firstName.trim(), lastName: lastName.trim() }));
-          return;
-        }
-      } catch {
-        // Local fallback
-      }
+      setSuccess("Profile updated successfully.");
+      onSave(firstName.trim());
+      // Sync local
+      const current = JSON.parse(
+        localStorage.getItem(storageKeys.currentUser) || "{}",
+      );
+      localStorage.setItem(
+        storageKeys.currentUser,
+        JSON.stringify({
+          ...current,
+          firstName: firstName.trim(),
+          lastName: lastName.trim(),
+        }),
+      );
+      return;
+    } catch {
+      // Local fallback
     }
 
     // Save locally
     const users = JSON.parse(localStorage.getItem(storageKeys.users) || "[]");
     const updated = users.map((u: { email: string }) =>
-      u.email === email ? { ...u, firstName: firstName.trim(), lastName: lastName.trim(), phone, bio, avatarUrl: avatar } : u,
+      u.email === email
+        ? {
+            ...u,
+            firstName: firstName.trim(),
+            lastName: lastName.trim(),
+            phone,
+            bio,
+            avatarUrl: avatar,
+          }
+        : u,
     );
     localStorage.setItem(storageKeys.users, JSON.stringify(updated));
 
-    const current = JSON.parse(localStorage.getItem(storageKeys.currentUser) || "{}");
+    const current = JSON.parse(
+      localStorage.getItem(storageKeys.currentUser) || "{}",
+    );
     localStorage.setItem(
       storageKeys.currentUser,
-      JSON.stringify({ ...current, firstName: firstName.trim(), lastName: lastName.trim(), avatarUrl: avatar }),
+      JSON.stringify({
+        ...current,
+        firstName: firstName.trim(),
+        lastName: lastName.trim(),
+        avatarUrl: avatar,
+      }),
     );
 
     setSuccess("Profile updated successfully.");
@@ -1139,7 +997,10 @@ function ProfileSection({
           <p className="text-xs text-gray-400 mb-1">Member since</p>
           <p className="text-xs font-medium text-gray-600">
             {joinedDate
-              ? new Date(joinedDate).toLocaleDateString("en-AU", { year: "numeric", month: "short" })
+              ? new Date(joinedDate).toLocaleDateString("en-AU", {
+                  year: "numeric",
+                  month: "short",
+                })
               : "—"}
           </p>
         </div>
@@ -1305,6 +1166,7 @@ interface VenueListSectionProps {
     numGuests: number,
     startDate: string,
     endDate: string,
+    hirerNote: string,
     price: number,
   ) => void;
 }
@@ -1322,7 +1184,7 @@ function VenueListSection({
         Browse through our premium collection of venues across the whole of
         Australia and find the venue that suits Your next event best.
       </p>
-        
+
       {/** Venues list */}
       <VenueList
         items={venues}

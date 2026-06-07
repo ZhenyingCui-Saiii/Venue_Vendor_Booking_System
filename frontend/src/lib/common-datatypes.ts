@@ -58,9 +58,9 @@ export type Booking = {
   endAt: string;
   totalPrice: number;
   status: BookingStatus;
-  hirerNote?: string;
-  statusChangedAt?: string;
-  cancelledAt?: string;
+  hirerNote: string | null;
+  statusChangedAt: string | null;
+  cancelledAt: string | null;
   createdAt: string;
   updatedAt: string;
 };
