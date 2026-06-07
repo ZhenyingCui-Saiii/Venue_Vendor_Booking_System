@@ -39,6 +39,7 @@ export type HirerTally = {
   confirmedCount: number;
   declinedCount: number;
   cancelledCount: number;
+  pendingCount: number;
 };
 
 // Define hirer tallies response
