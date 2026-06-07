@@ -420,7 +420,10 @@ export default function HirerDashboard() {
   };
 
   // Upload doc
-  const handleComplianceDocUpload = async (docId: number, file: File) => {
+  const handleComplianceDocUpload = async (
+    documentType: string,
+    file: File,
+  ) => {
     // Don't allow wrong file types
     if (!SUPPORTED_FILE_TYPES.includes(file.type)) {
       setSuccessMessage("");
@@ -437,68 +440,21 @@ export default function HirerDashboard() {
       return;
     }
 
-    // Calculate score
-    let score = 100;
-    if (file.size <= 1024) {
-      score -= 90;
-    }
-
-    // Image check not implemented yet for calculation
-
-    const uploadedAt = new Date().toISOString();
-    const docType =
-      complianceDocs.find((d) => d.id === docId)?.documentType ?? "";
-    const token = localStorage.getItem("vv_token");
-
     try {
       // Upload file
-      const res = await complianceApi.upload(docType, file);
+      const res = await complianceApi.upload(documentType, file);
 
       // Use backend result
-      if (res && res.id) {
-        setComplianceDocs((prev) =>
-          prev.map((doc) =>
-            doc.id === docId
-              ? {
-                  ...doc,
-                  id: Number(res.id ?? res.id ?? doc.id),
-                  uploadedAt: String(
-                    res.uploadedAt ?? res.uploadedAt ?? uploadedAt,
-                  ),
-                  fileName: String(res.fileName ?? res.fileName ?? file.name),
-                  mimeType: String(res.mimeType ?? res.mimeType ?? file.type),
-                  sizeBytes: Number(
-                    res.sizeBytes ?? res.sizeBytes ?? file.size,
-                  ),
-                }
-              : doc,
-          ),
-        );
-        return;
-      }
-      // Local fallback
-    } catch {
-      // Local fallback
-    }
+      setComplianceDocs((prev) => [
+        ...prev.filter((doc) => doc.documentType !== res.documentType),
+        res,
+      ]);
 
-    // Save locally
-    const fileAsBase64 = await fileToBase64(file);
-    setComplianceDocs((prev) =>
-      prev.map((doc) =>
-        doc.id === docId
-          ? {
-              ...doc,
-              uploadedAt,
-              fileName: file.name,
-              mimeType: file.type,
-              sizeBytes: file.size,
-              fileData: fileAsBase64,
-              verified: false,
-              score,
-            }
-          : doc,
-      ),
-    );
+      const refreshed = await complianceApi.getMine();
+      setReputationScore(refreshed.complianceScore);
+    } catch {
+      alert("Uploading document failed");
+    }
   };
 
   return (
@@ -692,7 +648,7 @@ interface ProfileSectionProps {
   onSave: (updatedUser: User) => void;
   complianceDocs: ComplianceDoc[];
   reputationScore: number;
-  onUploadComplianceDoc: (docId: number, file: File) => void;
+  onUploadComplianceDoc: (documentType: string, file: File) => void;
 }
 
 function ProfileSection({
@@ -1005,7 +961,7 @@ function ProfileSection({
                     onChange={(e) => {
                       const file = e.target.files?.[0];
                       if (!file) return;
-                      onUploadComplianceDoc(doc.id, file);
+                      onUploadComplianceDoc(doc.documentType, file);
                       e.currentTarget.value = "";
                     }}
                   />
