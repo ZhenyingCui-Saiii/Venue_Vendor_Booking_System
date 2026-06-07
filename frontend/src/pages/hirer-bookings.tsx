@@ -1,9 +1,10 @@
 import HirerBookingsView from "@/components/hirer-bookings-view";
-import { Booking, Venue } from "@/lib/common-datatypes";
+import { ApiHirerBooking } from "@/lib/api/booking-api";
+import { Venue } from "@/lib/common-datatypes";
 
 // Properties for bookings page/component for hirers
 interface BookingsProps {
-  bookings?: Booking[];
+  bookings?: ApiHirerBooking[];
   venues?: Venue[];
   onCancelBooking?: (bookingId: number) => void;
 }

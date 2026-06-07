@@ -1,10 +1,11 @@
+import { ApiHirerBooking } from "@/lib/api/booking-api";
 import HirerBookingsView from "./hirer-bookings-view";
-import { Booking, VendorComment, Venue } from "@/lib/common-datatypes";
+import { VendorComment, Venue } from "@/lib/common-datatypes";
 
 // Properties of reputation view component for hirers
 interface HirerReputationViewProps {
   venues: Venue[];
-  bookings: Booking[];
+  bookings: ApiHirerBooking[];
   onCancelBooking: (bookingId: number) => void;
   vendorComments: VendorComment[];
   reputationScore: number;

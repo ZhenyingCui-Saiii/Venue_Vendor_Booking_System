@@ -18,7 +18,7 @@ import {
 } from "@/lib/common-datatypes";
 import { venueApi } from "@/lib/api/venue-api";
 import { favouriteApi } from "@/lib/api/favourite-venue-api";
-import { bookingApi } from "@/lib/api/booking-api";
+import { ApiHirerBooking, bookingApi } from "@/lib/api/booking-api";
 import { complianceApi } from "@/lib/api/compliance-document-api";
 import { userApi } from "@/lib/api/user-api";
 
@@ -70,19 +70,20 @@ export default function HirerDashboard() {
 
   // States for venues
   const [venues, setVenues] = useState<Venue[]>([]);
-  const [venuesLoaded] = useState<boolean>(true);
+  const [venuesLoaded, setVenuesLoaded] = useState<boolean>(true);
 
   // States for favourites
   const [favouriteVenueIds, setFavouriteVenueIds] = useState<number[]>([]);
-  const [favouritesLoaded] = useState<boolean>(true);
+  const [favouritesLoaded, setFavouritesLoaded] = useState<boolean>(true);
 
   // States for bookings
-  const [bookings, setBookings] = useState<Booking[]>([]);
-  const [bookingsLoaded] = useState<boolean>(true);
+  const [bookings, setBookings] = useState<ApiHirerBooking[]>([]);
+  const [bookingsLoaded, setBookingsLoaded] = useState<boolean>(false);
 
   // States for compliance docs
   const [complianceDocs, setComplianceDocs] = useState<ComplianceDoc[]>([]);
-  const [complianceDocsLoaded] = useState<boolean>(true);
+  const [complianceDocsLoaded, setComplianceDocsLoaded] =
+    useState<boolean>(false);
 
   // States for reputation & history tab
   const [reputationScore, setReputationScore] = useState<number>(0);
@@ -103,97 +104,113 @@ export default function HirerDashboard() {
     setCurrentUserLoaded(true);
   }, []);
 
-
   // Get venues
   useEffect(() => {
-    if (!venuesLoaded) return;
+    let ignore = false;
 
     async function fetchVenues() {
+      setVenuesLoaded(false);
       setVenuesFetchLoading(true);
+
       try {
         const res = await venueApi.getAll();
 
+        if (ignore) return;
+
         setVenues(res);
-        // Local fallback
-      } catch {
-        // Local fallback
       } finally {
-        setVenuesFetchLoading(false);
+        if (!ignore) {
+          setVenuesLoaded(true);
+          setVenuesFetchLoading(false);
+        }
       }
     }
 
     fetchVenues();
-  }, [venuesLoaded]);
 
+    return () => {
+      ignore = true;
+    };
+  }, []);
 
   // Load favourites
   useEffect(() => {
-    if (!favouritesLoaded) return;
+    let ignore = false;
 
     async function fetchFavourites() {
+      setFavouritesLoaded(false);
+
       try {
         const res = await favouriteApi.getAll();
-        setFavouriteVenueIds(res.map((favVenue) => favVenue.venueId));
+
+        if (ignore) return;
+
+        setFavouriteVenueIds(res.map((favVenue) => favVenue.id));
 
         // Local fallback
       } catch {
         // Local fallback
+      } finally {
+        if (!ignore) {
+          setFavouritesLoaded(true);
+        }
       }
     }
 
     fetchFavourites();
-  }, [favouritesLoaded]);
+
+    return () => {
+      ignore = true;
+    };
+  }, []);
 
   // Bookings loading state
   const [bookingsFetchLoading, setBookingsFetchLoading] = useState(false);
 
   // Get my bookings
   useEffect(() => {
-    if (!bookingsLoaded) return;
+    let ignore = false;
 
     async function fetchBookings() {
+      setBookingsLoaded(false);
       setBookingsFetchLoading(true);
 
       try {
         const res = await bookingApi.getHirerBookings();
-        setBookings(
-          res.map((apiBooking) => ({
-            id: apiBooking.id,
-            hirerId: apiBooking.hirer.id,
-            venueId: apiBooking.venue.id,
-            vendorId: apiBooking.vendor.id,
-            eventName: apiBooking.eventName,
-            numGuests: apiBooking.numGuests,
-            startAt: apiBooking.startAt,
-            endAt: apiBooking.endAt,
-            totalPrice: apiBooking.totalPrice,
-            status: apiBooking.status,
-            hirerNote: apiBooking.hirerNote,
-            statusChangedAt: apiBooking.statusChangedAt,
-            cancelledAt: apiBooking.cancelledAt,
-            createdAt: apiBooking.createdAt,
-            updatedAt: apiBooking.updatedAt,
-          })),
-        );
+
+        if (ignore) return;
+
+        setBookings(res);
 
         // Local fallback
       } catch {
         // Local fallback
       } finally {
-        setBookingsFetchLoading(false);
+        if (!ignore) {
+          setBookingsLoaded(true);
+          setBookingsFetchLoading(false);
+        }
       }
     }
 
     fetchBookings();
-  }, [bookingsLoaded]);
+
+    return () => {
+      ignore = true;
+    };
+  }, []);
 
   // Load docs
   useEffect(() => {
-    if (!complianceDocsLoaded) return;
+    let ignore = false;
 
     async function fetchDocs() {
+      setComplianceDocsLoaded(false);
+
       try {
         const res = await complianceApi.getMine();
+
+        if (ignore) return;
 
         setComplianceDocs(res.documents);
         setReputationScore(res.complianceScore);
@@ -201,11 +218,19 @@ export default function HirerDashboard() {
         // Local fallback
       } catch {
         // Local fallback
+      } finally {
+        if (!ignore) {
+          setComplianceDocsLoaded(true);
+        }
       }
     }
 
     fetchDocs();
-  }, [complianceDocsLoaded]);
+
+    return () => {
+      ignore = true;
+    };
+  }, []);
 
   // Update score
   const computeAndSetReputationScore = (documents: ComplianceDoc[]) => {
@@ -292,12 +317,10 @@ export default function HirerDashboard() {
     setFavouriteVenueIds(reordered.map((venue: Venue) => venue.id));
 
     try {
-      const result = favouriteApi.updateOrder(favouriteVenueIds); 
+      const result = favouriteApi.updateOrder(favouriteVenueIds);
 
       if (!result) {
-        alert(
-          `Reordering venues failed.`,
-        );
+        alert(`Reordering venues failed.`);
         setFavouriteVenueIds(currentFavouriteIds);
       }
     } catch (error) {
@@ -329,71 +352,39 @@ export default function HirerDashboard() {
     if (numGuests <= 0) return;
     if (new Date(startDate) >= new Date(endDate)) return;
 
-    // Local fallback
-    const localBooking: Booking = {
-      id: Date.now(),
-      hirerId: currentUser.id,
-      venueId,
-      vendorId,
-      eventName,
-      numGuests,
-      startAt: startDate,
-      endAt: endDate,
-      totalPrice,
-      status: "pending",
-      hirerNote,
-      statusChangedAt: null,
-      cancelledAt: null,
-      createdAt: Date.now().toString(),
-      updatedAt: Date.now().toString(),
-    };
-
-    let bookingToSave = localBooking;
-
     try {
       const res = await bookingApi.create({
-          venueId,
-          eventName,
-          numGuests,
-          startAt: startDate,
-          endAt: endDate,
+        venueId,
+        eventName,
+        numGuests,
+        startAt: startDate,
+        endAt: endDate,
       });
 
       if (res) {
-        // Use backend id
-        if (res && res.id) {
-          bookingToSave = {
-            ...localBooking,
-            id: res.id,
-            vendorId: res.vendor.id ?? vendorId,
-            createdAt: res.createdAt ?? localBooking.createdAt,
-            updatedAt: res.updatedAt ?? localBooking.updatedAt,
-          };
-        }
+        // Update state
+        setBookings((prev: ApiHirerBooking[]) => [...prev, res]);
+
+        // Show success message
+        setSuccessMessage(
+          "Booking application sent successfully. Response time differs from vendor to vendor but can generally take up to 5 business days.",
+        );
+
+        // Scroll to top to see success message
+        window.scrollTo({
+          top: 0,
+          behavior: "smooth",
+        });
+
+        // Toggle success message after 5 seconds
+        setTimeout(() => {
+          setSuccessMessage("");
+        }, 5000);
       }
       // Local fallback
     } catch {
       // Local fallback
     }
-
-    // Update state (and local storage)
-    setBookings((prev: Booking[]) => [...prev, bookingToSave]);
-
-    // Show success message
-    setSuccessMessage(
-      "Booking application sent successfully. Response time differs from vendor to vendor but can generally take up to 5 business days.",
-    );
-
-    // Scroll to top to see success message
-    window.scrollTo({
-      top: 0,
-      behavior: "smooth",
-    });
-
-    // Toggle success message after 5 seconds
-    setTimeout(() => {
-      setSuccessMessage("");
-    }, 5000);
   };
 
   // Cancel booking
@@ -420,7 +411,7 @@ export default function HirerDashboard() {
       diffDays < LATE_BOOKING_CANCELLATION ? "cancelled_late" : "cancelled";
 
     // Local fallback
-    let finalBooking: Booking = {
+    let finalBooking: ApiHirerBooking = {
       ...bookingToCancel,
       cancelledAt: currentDate.toISOString(),
       status: localStatus,
@@ -446,7 +437,7 @@ export default function HirerDashboard() {
     }
 
     // Update booking list
-    setBookings((prev: Booking[]) =>
+    setBookings((prev: ApiHirerBooking[]) =>
       prev.map((b) => (b.id === bookingId ? finalBooking : b)),
     );
   };
@@ -758,12 +749,16 @@ function ProfileSection({
 
   // Load profile
   useEffect(() => {
+    let ignore = false;
+
     async function loadProfile() {
       const token = localStorage.getItem("vv_token");
 
       if (token) {
         try {
           const res = await userApi.getMe();
+
+          if (ignore) return;
 
           const user = res;
           // Map user fields
@@ -784,6 +779,10 @@ function ProfileSection({
     }
 
     loadProfile();
+
+    return () => {
+      ignore = true;
+    };
   }, []);
 
   // Preview avatar
