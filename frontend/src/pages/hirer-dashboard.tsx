@@ -2,8 +2,6 @@ import { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
 import { useRouter } from "next/router";
 import { storageKeys, readStorage } from "@/lib/storage";
-import { useLocalStorageState } from "@/lib/custom-hooks";
-import { ensureInitialVenues } from "@/data/sample-venues";
 import FavouriteVenues from "./favourite-venues";
 import Bookings from "./hirer-bookings";
 import VenueList from "@/components/venue-list";
@@ -70,6 +68,22 @@ export default function HirerDashboard() {
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [currentUserLoaded, setCurrentUserLoaded] = useState(false);
 
+  // States for venues
+  const [venues, setVenues] = useState<Venue[]>([]);
+  const [venuesLoaded, setVenuesLoaded] = useState<boolean>(false);
+
+  // States for favourites
+  const [favouriteVenueIds, setFavouriteVenueIds] = useState<number[]>([]);
+  const [favouritesLoaded, setFavouritesLoaded] = useState<boolean>(false);
+
+  // States for bookings
+  const [bookings, setBookings] = useState<Booking[]>([]);
+  const [bookingsLoaded, setBookingsLoaded] = useState<boolean>(false);
+
+  // States for compliance docs
+  const [complianceDocs, setComplianceDocs] = useState<ComplianceDoc[]>([]);
+  const [complianceDocsLoaded, setComplianceDocsLoaded] = useState<boolean>(false);
+
   // States for reputation & history tab
   const [reputationScore, setReputationScore] = useState<number>(0);
   const [vendorReviews, setVendorReviews] = useState<VendorComment[]>([
@@ -84,18 +98,11 @@ export default function HirerDashboard() {
 
   // Load user
   useEffect(() => {
-    ensureInitialVenues();
-
     const user = readStorage<User | null>(storageKeys.currentUser, null);
     setCurrentUser(user);
     setCurrentUserLoaded(true);
   }, []);
 
-  const {
-    value: storedVenues,
-    setValue: setStoredVenues,
-    isLoaded: venuesLoaded,
-  } = useLocalStorageState<Venue[]>(storageKeys.venues, []);
 
   // Get venues
   useEffect(() => {
@@ -106,7 +113,7 @@ export default function HirerDashboard() {
       try {
         const res = await venueApi.getAll();
 
-        setStoredVenues(res);
+        setVenues(res);
         // Local fallback
       } catch {
         // Local fallback
@@ -118,14 +125,6 @@ export default function HirerDashboard() {
     fetchVenues();
   }, [venuesLoaded]);
 
-  const {
-    value: favouriteVenueIds,
-    setValue: setFavouriteVenueIds,
-    isLoaded: favouritesLoaded,
-  } = useLocalStorageState<number[]>(
-    currentUser ? storageKeys.hirerFavourites(currentUser.id) : null,
-    [],
-  );
 
   // Load favourites
   useEffect(() => {
@@ -145,15 +144,6 @@ export default function HirerDashboard() {
     fetchFavourites();
   }, [favouritesLoaded]);
 
-  const {
-    value: storedBookings,
-    setValue: setStoredBookings,
-    isLoaded: bookingsLoaded,
-  } = useLocalStorageState<Booking[]>(
-    currentUser ? storageKeys.hirerBookings(currentUser.id) : null,
-    [],
-  );
-
   // Bookings loading state
   const [bookingsFetchLoading, setBookingsFetchLoading] = useState(false);
 
@@ -166,7 +156,7 @@ export default function HirerDashboard() {
 
       try {
         const res = await bookingApi.getHirerBookings();
-        setStoredBookings(
+        setBookings(
           res.map((apiBooking) => ({
             id: apiBooking.id,
             hirerId: apiBooking.hirer.id,
@@ -196,15 +186,6 @@ export default function HirerDashboard() {
 
     fetchBookings();
   }, [bookingsLoaded]);
-
-  const {
-    value: complianceDocs,
-    setValue: setComplianceDocs,
-    isLoaded: complianceDocsLoaded,
-  } = useLocalStorageState<ComplianceDoc[]>(
-    currentUser ? storageKeys.hirerComplianceDocs(currentUser.id) : null,
-    [],
-  );
 
   // Load docs
   useEffect(() => {
@@ -238,15 +219,10 @@ export default function HirerDashboard() {
     setReputationScore(reputationScore);
   };
 
-  // Recalculate score
-  useEffect(() => {
-    computeAndSetReputationScore(complianceDocs);
-  }, [complianceDocs]);
-
   // Venues by id
   const venuesById = useMemo(
-    () => new Map(storedVenues.map((venue: Venue) => [venue.id, venue])),
-    [storedVenues],
+    () => new Map(venues.map((venue: Venue) => [venue.id, venue])),
+    [venues],
   );
 
   // Favourite venues
@@ -257,18 +233,6 @@ export default function HirerDashboard() {
         .filter((venue): venue is Venue => Boolean(venue)),
     [favouriteVenueIds, venuesById],
   );
-
-  // Bookings list
-  const bookings = useMemo<Booking[]>(() => {
-    const safeBookings = Array.isArray(storedBookings) ? storedBookings : [];
-
-    if (!currentUser) {
-      return [];
-    }
-
-    // Filter by user
-    return safeBookings.filter((booking) => booking.hirerId === currentUser.id);
-  }, [storedBookings, venuesById]);
 
   if (!currentUserLoaded) {
     return (
@@ -354,7 +318,7 @@ export default function HirerDashboard() {
     hirerNote: string,
     totalPrice: number,
   ) => {
-    const vendorId = storedVenues.find((v) => v.id === venueId)?.vendorId;
+    const vendorId = venues.find((v) => v.id === venueId)?.vendorId;
     if (vendorId === undefined || vendorId === null) {
       console.error(
         "No venue found with given venue id or venue has no vendor id.",
@@ -415,7 +379,7 @@ export default function HirerDashboard() {
     }
 
     // Update state (and local storage)
-    setStoredBookings((prev: Booking[]) => [...prev, bookingToSave]);
+    setBookings((prev: Booking[]) => [...prev, bookingToSave]);
 
     // Show success message
     setSuccessMessage(
@@ -439,7 +403,7 @@ export default function HirerDashboard() {
     const currentDate = new Date();
 
     // Find booking
-    const safeBookings = Array.isArray(storedBookings) ? storedBookings : [];
+    const safeBookings = Array.isArray(bookings) ? bookings : [];
     const bookingToCancel = safeBookings.find((b) => b.id === bookingId);
 
     if (!bookingToCancel) {
@@ -486,7 +450,7 @@ export default function HirerDashboard() {
     }
 
     // Update booking list
-    setStoredBookings((prev: Booking[]) =>
+    setBookings((prev: Booking[]) =>
       prev.map((b) => (b.id === bookingId ? finalBooking : b)),
     );
   };
@@ -720,7 +684,7 @@ export default function HirerDashboard() {
                 </div>
               )}
               <VenueListSection
-                venues={storedVenues}
+                venues={venues}
                 favouriteVenueIds={favouriteVenueIds}
                 onToggleFavourite={toggleFavouriteVenue}
                 onBook={createBooking}
@@ -749,7 +713,7 @@ export default function HirerDashboard() {
               )}
               <Bookings
                 bookings={bookings.toReversed()}
-                venues={storedVenues}
+                venues={venues}
                 onCancelBooking={cancelBooking}
               />
             </div>
@@ -760,7 +724,7 @@ export default function HirerDashboard() {
             <HirerReputationView
               bookings={bookings.toReversed()}
               onCancelBooking={cancelBooking}
-              venues={storedVenues}
+              venues={venues}
               reputationScore={reputationScore}
               vendorComments={vendorReviews}
             />
@@ -821,24 +785,6 @@ function ProfileSection({
           // Local fallback
         }
       }
-
-      // Load locally
-      const stored = localStorage.getItem(storageKeys.currentUser);
-      if (!stored) return;
-      const current = JSON.parse(stored);
-      const users = JSON.parse(localStorage.getItem(storageKeys.users) || "[]");
-      const user = users.find(
-        (u: { email: string }) => u.email === current.email,
-      );
-      if (user) {
-        setFirstName(user.firstName || "");
-        setLastName(user.lastName || "");
-        setPhone(user.phone || "");
-        setBio(user.bio || "");
-        setEmail(user.email || "");
-        setAvatar(user.avatarUrl || null);
-        setJoinedDate(user.createdAt || current.createdAt || "");
-      }
     }
 
     loadProfile();
@@ -896,38 +842,6 @@ function ProfileSection({
     } catch {
       // Local fallback
     }
-
-    // Save locally
-    const users = JSON.parse(localStorage.getItem(storageKeys.users) || "[]");
-    const updated = users.map((u: { email: string }) =>
-      u.email === email
-        ? {
-            ...u,
-            firstName: firstName.trim(),
-            lastName: lastName.trim(),
-            phone,
-            bio,
-            avatarUrl: avatar,
-          }
-        : u,
-    );
-    localStorage.setItem(storageKeys.users, JSON.stringify(updated));
-
-    const current = JSON.parse(
-      localStorage.getItem(storageKeys.currentUser) || "{}",
-    );
-    localStorage.setItem(
-      storageKeys.currentUser,
-      JSON.stringify({
-        ...current,
-        firstName: firstName.trim(),
-        lastName: lastName.trim(),
-        avatarUrl: avatar,
-      }),
-    );
-
-    setSuccess("Profile updated successfully.");
-    onSave(firstName.trim());
   };
 
   // Mask email
