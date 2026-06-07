@@ -8,19 +8,18 @@ import VenueList from "@/components/venue-list";
 import { User } from "@/lib/common-datatypes";
 import HirerReputationView from "@/components/hirer-reputation";
 import {
-  Booking,
   ComplianceDoc,
-  LATE_BOOKING_CANCELLATION,
   MAX_UPLOAD_FILE_SIZE,
   SUPPORTED_FILE_TYPES,
-  VendorComment,
   Venue,
 } from "@/lib/common-datatypes";
 import { venueApi } from "@/lib/api/venue-api";
 import { favouriteApi } from "@/lib/api/favourite-venue-api";
 import { ApiHirerBooking, bookingApi } from "@/lib/api/booking-api";
 import { complianceApi } from "@/lib/api/compliance-document-api";
-import { userApi } from "@/lib/api/user-api";
+import { UserReputationResponse, userApi } from "@/lib/api/user-api";
+import { authApi } from "@/lib/api/auth-api";
+import { ALL_COMPLIANCE_DOCUMENTS } from "../lib/common-datatypes";
 
 // Nav items
 const navItems = [
@@ -31,15 +30,6 @@ const navItems = [
   { key: "bookings", label: "Bookings" },
   { key: "history", label: "Reputation & History" },
 ];
-
-// Sample comment
-const exampleVendorComment: VendorComment = {
-  id: 1,
-  bookingId: 7,
-  text: "Very professional and easy to work with. Communication was clear throughout the booking process, and the venue was left in excellent condition after the event.",
-  createdAt: new Date().toISOString(),
-  updatedAt: new Date().toISOString(),
-};
 
 export default function HirerDashboard() {
   // States for routing
@@ -86,10 +76,13 @@ export default function HirerDashboard() {
     useState<boolean>(false);
 
   // States for reputation & history tab
-  const [reputationScore, setReputationScore] = useState<number>(0);
-  const [vendorReviews, setVendorReviews] = useState<VendorComment[]>([
-    exampleVendorComment,
-  ]);
+  const [complianceScore, setComplianceScore] = useState<number>(0);
+  const [reputation, setReputation] = useState<UserReputationResponse | null>(
+    null,
+  );
+  const [reputationLoaded, setReputationLoaded] = useState<boolean>(false);
+  const [reputationFetchLoading, setReputationFetchLoading] =
+    useState<boolean>(false);
 
   // Booking success message
   const [successMessage, setSuccessMessage] = useState("");
@@ -145,7 +138,7 @@ export default function HirerDashboard() {
 
         if (ignore) return;
 
-        setFavouriteVenueIds(res.map((favVenue) => favVenue.id));
+        setFavouriteVenueIds(res.map((favVenue) => favVenue.venue.id));
 
         // Local fallback
       } catch {
@@ -213,7 +206,7 @@ export default function HirerDashboard() {
         if (ignore) return;
 
         setComplianceDocs(res.documents);
-        setReputationScore(res.complianceScore);
+        setComplianceScore(res.complianceScore);
 
         // Local fallback
       } catch {
@@ -232,18 +225,6 @@ export default function HirerDashboard() {
     };
   }, []);
 
-  // Update score
-  const computeAndSetReputationScore = (documents: ComplianceDoc[]) => {
-    // If no docs, set score to 0
-    if (documents.length === 0) {
-      setReputationScore(0);
-      return;
-    }
-
-    // Update state
-    setReputationScore(reputationScore);
-  };
-
   // Venues by id
   const venuesById = useMemo(
     () => new Map(venues.map((venue: Venue) => [venue.id, venue])),
@@ -258,6 +239,35 @@ export default function HirerDashboard() {
         .filter((venue): venue is Venue => Boolean(venue)),
     [favouriteVenueIds, venuesById],
   );
+
+  // Load reputation
+  useEffect(() => {
+    let ignore = false;
+
+    async function fetchReputation() {
+      setReputationLoaded(false);
+      setReputationFetchLoading(true);
+
+      try {
+        const res = await userApi.getReputation();
+
+        if (!ignore) setReputation(res);
+      } catch {
+        if (!ignore) setReputation(null);
+      } finally {
+        if (!ignore) {
+          setReputationLoaded(true);
+          setReputationFetchLoading(false);
+        }
+      }
+    }
+
+    fetchReputation();
+
+    return () => {
+      ignore = true;
+    };
+  }, []);
 
   if (!currentUserLoaded) {
     return (
@@ -312,20 +322,16 @@ export default function HirerDashboard() {
 
   // Reorders favourites
   const reorderFavourites = async (reordered: Venue[]) => {
-    const currentFavouriteIds = favouriteVenueIds;
+    const reorderedIds = reordered.map((venue) => venue.id);
+    const previousFavouriteIds = favouriteVenueIds;
 
-    setFavouriteVenueIds(reordered.map((venue: Venue) => venue.id));
+    setFavouriteVenueIds(reorderedIds);
 
     try {
-      const result = favouriteApi.updateOrder(favouriteVenueIds);
-
-      if (!result) {
-        alert(`Reordering venues failed.`);
-        setFavouriteVenueIds(currentFavouriteIds);
-      }
+      const result = await favouriteApi.updateOrder(reorderedIds);
     } catch (error) {
-      setFavouriteVenueIds(currentFavouriteIds);
-      alert("Error fetching favourites from server");
+      setFavouriteVenueIds(previousFavouriteIds);
+      alert("Reordering venues failed.");
     }
   };
 
@@ -337,16 +343,7 @@ export default function HirerDashboard() {
     startDate: string,
     endDate: string,
     hirerNote: string,
-    totalPrice: number,
   ) => {
-    const vendorId = venues.find((v) => v.id === venueId)?.vendorId;
-    if (vendorId === undefined || vendorId === null) {
-      console.error(
-        "No venue found with given venue id or venue has no vendor id.",
-      );
-      return;
-    }
-
     // Check input
     if (!eventName.trim()) return;
     if (numGuests <= 0) return;
@@ -359,6 +356,7 @@ export default function HirerDashboard() {
         numGuests,
         startAt: startDate,
         endAt: endDate,
+        hirerNote: hirerNote.trim() || undefined,
       });
 
       if (res) {
@@ -381,9 +379,8 @@ export default function HirerDashboard() {
           setSuccessMessage("");
         }, 5000);
       }
-      // Local fallback
     } catch {
-      // Local fallback
+      alert("Failed to make booking. Try again later.");
     }
   };
 
@@ -400,61 +397,40 @@ export default function HirerDashboard() {
       return;
     }
 
-    // Check late cancellation
-    const startDate = Date.parse(bookingToCancel.startAt);
-    const diffMs = startDate - currentDate.getTime();
-    const diffDays = diffMs / (1000 * 60 * 60 * 24);
-
-    // Late cancellation could be used in the future to
-    // check whether the user still needs to pay
-    const localStatus: Booking["status"] =
-      diffDays < LATE_BOOKING_CANCELLATION ? "cancelled_late" : "cancelled";
-
-    // Local fallback
-    let finalBooking: ApiHirerBooking = {
-      ...bookingToCancel,
-      cancelledAt: currentDate.toISOString(),
-      status: localStatus,
-    };
-
     try {
       // Try backend first
       const res = await bookingApi.cancel(bookingId);
 
-      if (res) {
-        // Use backend status
-        if (res && res.status) {
-          finalBooking = {
-            ...finalBooking,
-            status: (res.status as Booking["status"]) ?? localStatus,
-            cancelledAt: res.cancelledAt ?? finalBooking.cancelledAt,
-          };
-        }
-      }
-      // Local fallback
+      // Update booking list
+      setBookings((prev: ApiHirerBooking[]) =>
+        prev.map((b) => (b.id === bookingId ? res : b)),
+      );
     } catch {
-      // Local fallback
+      alert("Cancelling booking failed. Try again later.");
     }
-
-    // Update booking list
-    setBookings((prev: ApiHirerBooking[]) =>
-      prev.map((b) => (b.id === bookingId ? finalBooking : b)),
-    );
   };
 
   // Update name
-  const handleProfileSave = (newName: string) => {
-    setCurrentUser((prev) => (prev ? { ...prev, name: newName } : prev));
+  const handleProfileSave = (updatedUser: User) => {
+    setCurrentUser(updatedUser);
   };
 
   // Sign out
-  const handleSignOut = () => {
-    localStorage.removeItem(storageKeys.currentUser);
-    router.push("/sign-in");
+  const handleSignOut = async () => {
+    try {
+      await authApi.signOut();
+
+      router.push("/sign-in");
+    } catch {
+      alert("Signing out failed. Try again later.");
+    }
   };
 
   // Upload doc
-  const handleComplianceDocUpload = async (docId: number, file: File) => {
+  const handleComplianceDocUpload = async (
+    documentType: string,
+    file: File,
+  ) => {
     // Don't allow wrong file types
     if (!SUPPORTED_FILE_TYPES.includes(file.type)) {
       setSuccessMessage("");
@@ -471,68 +447,21 @@ export default function HirerDashboard() {
       return;
     }
 
-    // Calculate score
-    let score = 100;
-    if (file.size <= 1024) {
-      score -= 90;
-    }
-
-    // Image check not implemented yet for calculation
-
-    const uploadedAt = new Date().toISOString();
-    const docType =
-      complianceDocs.find((d) => d.id === docId)?.documentType ?? "";
-    const token = localStorage.getItem("vv_token");
-
     try {
       // Upload file
-      const res = await complianceApi.upload(docType, file);
+      const res = await complianceApi.upload(documentType, file);
 
       // Use backend result
-      if (res && res.id) {
-        setComplianceDocs((prev) =>
-          prev.map((doc) =>
-            doc.id === docId
-              ? {
-                  ...doc,
-                  id: Number(res.id ?? res.id ?? doc.id),
-                  uploadedAt: String(
-                    res.uploadedAt ?? res.uploadedAt ?? uploadedAt,
-                  ),
-                  fileName: String(res.fileName ?? res.fileName ?? file.name),
-                  mimeType: String(res.mimeType ?? res.mimeType ?? file.type),
-                  sizeBytes: Number(
-                    res.sizeBytes ?? res.sizeBytes ?? file.size,
-                  ),
-                }
-              : doc,
-          ),
-        );
-        return;
-      }
-      // Local fallback
-    } catch {
-      // Local fallback
-    }
+      setComplianceDocs((prev) => [
+        ...prev.filter((doc) => doc.documentType !== res.documentType),
+        res,
+      ]);
 
-    // Save locally
-    const fileAsBase64 = await fileToBase64(file);
-    setComplianceDocs((prev) =>
-      prev.map((doc) =>
-        doc.id === docId
-          ? {
-              ...doc,
-              uploadedAt,
-              fileName: file.name,
-              mimeType: file.type,
-              sizeBytes: file.size,
-              fileData: fileAsBase64,
-              verified: false,
-              score,
-            }
-          : doc,
-      ),
-    );
+      const refreshed = await complianceApi.getMine();
+      setComplianceScore(refreshed.complianceScore);
+    } catch {
+      alert("Uploading document failed");
+    }
   };
 
   return (
@@ -656,7 +585,7 @@ export default function HirerDashboard() {
             <ProfileSection
               onSave={handleProfileSave}
               complianceDocs={complianceDocs}
-              reputationScore={reputationScore}
+              complianceScore={complianceScore}
               onUploadComplianceDoc={handleComplianceDocUpload}
             />
           )}
@@ -712,8 +641,10 @@ export default function HirerDashboard() {
               bookings={bookings.toReversed()}
               onCancelBooking={cancelBooking}
               venues={venues}
-              reputationScore={reputationScore}
-              vendorComments={vendorReviews}
+              complianceScore={complianceScore}
+              reputation={reputation}
+              reputationLoaded={reputationLoaded}
+              reputationFetchLoading={reputationFetchLoading}
             />
           )}
         </div>
@@ -723,16 +654,16 @@ export default function HirerDashboard() {
 }
 
 interface ProfileSectionProps {
-  onSave: (name: string) => void;
+  onSave: (updatedUser: User) => void;
   complianceDocs: ComplianceDoc[];
-  reputationScore: number;
-  onUploadComplianceDoc: (docId: number, file: File) => void;
+  complianceScore: number;
+  onUploadComplianceDoc: (documentType: string, file: File) => void;
 }
 
 function ProfileSection({
   onSave,
   complianceDocs,
-  reputationScore,
+  complianceScore,
   onUploadComplianceDoc,
 }: ProfileSectionProps) {
   // User profile states
@@ -752,29 +683,23 @@ function ProfileSection({
     let ignore = false;
 
     async function loadProfile() {
-      const token = localStorage.getItem("vv_token");
+      try {
+        const res = await userApi.getMe();
 
-      if (token) {
-        try {
-          const res = await userApi.getMe();
+        if (ignore) return;
 
-          if (ignore) return;
-
-          const user = res;
-          // Map user fields
-          setFirstName(String(user.firstName ?? user.firstName ?? ""));
-          setLastName(String(user.lastName ?? user.lastName ?? ""));
-          setPhone(String(user.phone ?? ""));
-          setBio(String(user.bio ?? ""));
-          setEmail(String(user.email ?? ""));
-          setAvatar(
-            (user.avatarUrl ?? user.avatarUrl ?? null) as string | null,
-          );
-          setJoinedDate(String(user.createdAt ?? user.createdAt ?? ""));
-          return;
-        } catch {
-          // Local fallback
-        }
+        const user = res;
+        // Map user fields
+        setFirstName(String(user.firstName ?? user.firstName ?? ""));
+        setLastName(String(user.lastName ?? user.lastName ?? ""));
+        setPhone(String(user.phone ?? ""));
+        setBio(String(user.bio ?? ""));
+        setEmail(String(user.email ?? ""));
+        setAvatar((user.avatarUrl ?? user.avatarUrl ?? null) as string | null);
+        setJoinedDate(String(user.createdAt ?? user.createdAt ?? ""));
+        return;
+      } catch {
+        // Local fallback
       }
     }
 
@@ -812,7 +737,7 @@ function ProfileSection({
     }
 
     try {
-      const res = userApi.updateMe({
+      const res = await userApi.updateMe({
         firstName: firstName.trim(),
         lastName: lastName.trim(),
         phone: phone.trim(),
@@ -820,7 +745,7 @@ function ProfileSection({
       });
 
       setSuccess("Profile updated successfully.");
-      onSave(firstName.trim());
+      onSave(res);
       // Sync local
       const current = JSON.parse(
         localStorage.getItem(storageKeys.currentUser) || "{}",
@@ -1010,55 +935,57 @@ function ProfileSection({
         {/** Show credibility score based on compliance docs */}
         <div className="mb-4 rounded-lg border border-blue-100 bg-blue-50 px-4 py-3 text-sm text-blue-700">
           Credibility Score:{" "}
-          <span className="font-semibold">{reputationScore}%</span>
+          <span className="font-semibold">{complianceScore}%</span>
         </div>
 
         {/** Render compliance docs list */}
         <div className="flex flex-col gap-4">
-          {complianceDocs.map((doc) => (
-            <div
-              key={doc.id}
-              className="rounded-lg border border-gray-200 p-4 flex flex-col gap-2"
-            >
-              <div className="flex items-center justify-between gap-4">
-                {/** Doc info */}
-                <div>
-                  <p className="text-sm font-semibold text-gray-800">
-                    {doc.mimeType}
-                  </p>
-                  <p className="text-xs text-gray-500">{doc.documentType}</p>
+          {ALL_COMPLIANCE_DOCUMENTS.map((doc) => {
+            const uploadedDoc = complianceDocs.find(
+              (doc) => doc.documentType === doc.documentType,
+            );
+
+            return (
+              <div
+                key={doc.documentType}
+                className="rounded-lg border border-gray-200 p-4 flex flex-col gap-2"
+              >
+                <p>{doc.label}</p>
+                <p>{doc.required ? "Required" : "Optional"}</p>
+
+                <div className="flex items-center justify-between gap-4">
+                  {/** Upload button */}
+                  <label className="cursor-pointer rounded-full border border-blue-200 px-4 py-1.5 text-xs font-medium text-blue-600 hover:bg-blue-600 hover:text-white transition-colors">
+                    Upload
+                    <input
+                      type="file"
+                      accept=".pdf,.jpg,.jpeg,.png,.webp"
+                      className="hidden"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (!file) return;
+                        onUploadComplianceDoc(doc.documentType, file);
+                        e.currentTarget.value = "";
+                      }}
+                    />
+                  </label>
                 </div>
 
-                {/** Upload button */}
-                <label className="cursor-pointer rounded-full border border-blue-200 px-4 py-1.5 text-xs font-medium text-blue-600 hover:bg-blue-600 hover:text-white transition-colors">
-                  Upload
-                  <input
-                    type="file"
-                    accept=".pdf,.jpg,.jpeg,.png,.webp"
-                    className="hidden"
-                    onChange={(e) => {
-                      const file = e.target.files?.[0];
-                      if (!file) return;
-                      onUploadComplianceDoc(doc.id, file);
-                      e.currentTarget.value = "";
-                    }}
-                  />
-                </label>
+                {/** Show uploaded doc file and date or placeholder */}
+                <div className="text-xs text-gray-500">
+                  {uploadedDoc ? (
+                    <>
+                      Uploaded:{" "}
+                      {new Date(uploadedDoc.uploadedAt).toLocaleDateString()}
+                      {uploadedDoc.fileName ? ` • ${uploadedDoc.fileName}` : ""}
+                    </>
+                  ) : (
+                    "No file uploaded yet."
+                  )}
+                </div>
               </div>
-
-              {/** Show uploaded doc file and date or placeholder */}
-              <div className="text-xs text-gray-500">
-                {doc.uploadedAt ? (
-                  <>
-                    Uploaded: {new Date(doc.uploadedAt).toLocaleDateString()}
-                    {doc.fileName ? ` • ${doc.fileName}` : ""}
-                  </>
-                ) : (
-                  "No file uploaded yet."
-                )}
-              </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       </div>
     </div>
@@ -1076,7 +1003,6 @@ interface VenueListSectionProps {
     startDate: string,
     endDate: string,
     hirerNote: string,
-    price: number,
   ) => void;
 }
 

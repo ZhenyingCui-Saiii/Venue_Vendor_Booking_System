@@ -4,6 +4,7 @@ import { AppDataSource } from "../data-source";
 import { toSafeUser } from "../utils/user.util";
 import { Booking } from "../entities/Booking";
 import { LessThan } from "typeorm";
+import { toSafeHirerRating } from "../utils/hirer-rating.util";
 
 export class UserController {
   private userRepo = AppDataSource.getRepository(User);
@@ -85,8 +86,7 @@ export class UserController {
           eventName: b.eventName,
           startAt: b.startAt,
           endAt: b.endAt,
-          rating: b.hirerRating?.rating ?? null,
-          comment: b.hirerRating?.comment ?? null,
+          rating: b.hirerRating ? toSafeHirerRating(b.hirerRating, b.id) : null,
         })),
       });
     } catch (error) {

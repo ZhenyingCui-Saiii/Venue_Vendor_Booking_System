@@ -15,7 +15,6 @@ interface FavouriteVenuesListProps {
     startDate: string,
     endDate: string,
     hirerNote: string,
-    price: number,
   ) => void;
 }
 

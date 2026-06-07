@@ -49,7 +49,6 @@ interface VenueListProps {
     startDate: string,
     endDate: string,
     hirerNote: string,
-    price: number,
   ) => void;
 }
 
