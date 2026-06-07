@@ -314,20 +314,16 @@ export default function HirerDashboard() {
 
   // Reorders favourites
   const reorderFavourites = async (reordered: Venue[]) => {
-    const currentFavouriteIds = favouriteVenueIds;
+    const reorderedIds = reordered.map((venue) => venue.id);
+    const previousFavouriteIds = favouriteVenueIds;
 
-    setFavouriteVenueIds(reordered.map((venue: Venue) => venue.id));
+    setFavouriteVenueIds(reorderedIds);
 
     try {
-      const result = favouriteApi.updateOrder(favouriteVenueIds);
-
-      if (!result) {
-        alert(`Reordering venues failed.`);
-        setFavouriteVenueIds(currentFavouriteIds);
-      }
+      const result = await favouriteApi.updateOrder(reorderedIds);
     } catch (error) {
-      setFavouriteVenueIds(currentFavouriteIds);
-      alert("Error fetching favourites from server");
+      setFavouriteVenueIds(previousFavouriteIds);
+      alert("Reordering venues failed.");
     }
   };
 
