@@ -21,7 +21,6 @@ import {
   getApplicantSummary,
 } from "../utils/booking.util";
 import { LessThan, MoreThan } from "typeorm";
-import { calculateComplianceScore } from "../utils/compliance.util";
 import { ComplianceDocument } from "../entities/ComplianceDocument";
 
 export class BookingController {
