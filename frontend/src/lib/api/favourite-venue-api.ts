@@ -4,7 +4,6 @@ import { apiRequest } from "./api-base";
 // Define favourite venue from backend side (includes whole venue)
 type ApiFavouriteVenue = {
   id: number;
-  venueId: number;
   rankOrder: number;
   savedAt: string;
   venue: Venue;

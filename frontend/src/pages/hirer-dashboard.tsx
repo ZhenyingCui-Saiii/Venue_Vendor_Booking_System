@@ -145,7 +145,7 @@ export default function HirerDashboard() {
 
         if (ignore) return;
 
-        setFavouriteVenueIds(res.map((favVenue) => favVenue.id));
+        setFavouriteVenueIds(res.map((favVenue) => favVenue.venue.id));
 
         // Local fallback
       } catch {
