@@ -283,8 +283,6 @@ export default function HirerDashboard() {
       isRemoving ? prev.filter((id) => id !== venueId) : [...prev, venueId],
     );
 
-    const token = localStorage.getItem("vv_token");
-
     try {
       if (isRemoving) {
         // Remove favourite
@@ -322,7 +320,6 @@ export default function HirerDashboard() {
     startDate: string,
     endDate: string,
     hirerNote: string,
-    totalPrice: number,
   ) => {
     // Check input
     if (!eventName.trim()) return;
@@ -660,29 +657,23 @@ function ProfileSection({
     let ignore = false;
 
     async function loadProfile() {
-      const token = localStorage.getItem("vv_token");
+      try {
+        const res = await userApi.getMe();
 
-      if (token) {
-        try {
-          const res = await userApi.getMe();
+        if (ignore) return;
 
-          if (ignore) return;
-
-          const user = res;
-          // Map user fields
-          setFirstName(String(user.firstName ?? user.firstName ?? ""));
-          setLastName(String(user.lastName ?? user.lastName ?? ""));
-          setPhone(String(user.phone ?? ""));
-          setBio(String(user.bio ?? ""));
-          setEmail(String(user.email ?? ""));
-          setAvatar(
-            (user.avatarUrl ?? user.avatarUrl ?? null) as string | null,
-          );
-          setJoinedDate(String(user.createdAt ?? user.createdAt ?? ""));
-          return;
-        } catch {
-          // Local fallback
-        }
+        const user = res;
+        // Map user fields
+        setFirstName(String(user.firstName ?? user.firstName ?? ""));
+        setLastName(String(user.lastName ?? user.lastName ?? ""));
+        setPhone(String(user.phone ?? ""));
+        setBio(String(user.bio ?? ""));
+        setEmail(String(user.email ?? ""));
+        setAvatar((user.avatarUrl ?? user.avatarUrl ?? null) as string | null);
+        setJoinedDate(String(user.createdAt ?? user.createdAt ?? ""));
+        return;
+      } catch {
+        // Local fallback
       }
     }
 
@@ -984,7 +975,6 @@ interface VenueListSectionProps {
     startDate: string,
     endDate: string,
     hirerNote: string,
-    price: number,
   ) => void;
 }
 
