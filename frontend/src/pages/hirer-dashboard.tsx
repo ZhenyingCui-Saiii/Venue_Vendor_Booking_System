@@ -337,14 +337,6 @@ export default function HirerDashboard() {
     hirerNote: string,
     totalPrice: number,
   ) => {
-    const vendorId = venues.find((v) => v.id === venueId)?.vendorId;
-    if (vendorId === undefined || vendorId === null) {
-      console.error(
-        "No venue found with given venue id or venue has no vendor id.",
-      );
-      return;
-    }
-
     // Check input
     if (!eventName.trim()) return;
     if (numGuests <= 0) return;
@@ -379,9 +371,8 @@ export default function HirerDashboard() {
           setSuccessMessage("");
         }, 5000);
       }
-      // Local fallback
     } catch {
-      // Local fallback
+      alert("Failed to make booking. Try again later.");
     }
   };
 
@@ -398,48 +389,17 @@ export default function HirerDashboard() {
       return;
     }
 
-    // Check late cancellation
-    const startDate = Date.parse(bookingToCancel.startAt);
-    const diffMs = startDate - currentDate.getTime();
-    const diffDays = diffMs / (1000 * 60 * 60 * 24);
-
-    // Late cancellation could be used in the future to
-    // check whether the user still needs to pay
-    const localStatus: Booking["status"] =
-      diffDays < LATE_BOOKING_CANCELLATION ? "cancelled_late" : "cancelled";
-
-    // Local fallback
-    let finalBooking: ApiHirerBooking = {
-      ...bookingToCancel,
-      cancelledAt: currentDate.toISOString(),
-      status: localStatus,
-    };
-
-    const token = localStorage.getItem("vv_token");
-
     try {
       // Try backend first
       const res = await bookingApi.cancel(bookingId);
 
-      if (res) {
-        // Use backend status
-        if (res && res.status) {
-          finalBooking = {
-            ...finalBooking,
-            status: (res.status as Booking["status"]) ?? localStatus,
-            cancelledAt: res.cancelledAt ?? finalBooking.cancelledAt,
-          };
-        }
-      }
-      // Local fallback
+      // Update booking list
+      setBookings((prev: ApiHirerBooking[]) =>
+        prev.map((b) => (b.id === bookingId ? res : b)),
+      );
     } catch {
-      // Local fallback
+      alert("Cancelling booking failed. Try again later.");
     }
-
-    // Update booking list
-    setBookings((prev: ApiHirerBooking[]) =>
-      prev.map((b) => (b.id === bookingId ? finalBooking : b)),
-    );
   };
 
   // Update name
