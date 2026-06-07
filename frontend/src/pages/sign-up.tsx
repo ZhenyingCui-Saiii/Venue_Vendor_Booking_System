@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/router";
+import { authApi } from "@/lib/api/auth-api";
 
 const slides = [
   "/images/ibrahim-boran-m8YjB0noWiY-unsplash.jpg",
@@ -67,23 +68,13 @@ export default function SignUp() {
 
     try {
       // Register user
-      const res = await fetch("/api/auth/register", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          firstName: firstName.trim(),
-          lastName: lastName.trim(),
-          email,
-          password,
-          role,
-        }),
+      const res = await authApi.register({
+        firstName: firstName.trim(),
+        lastName: lastName.trim(),
+        email,
+        password,
+        role,
       });
-
-      if (!res.ok) {
-        const data = await res.json().catch(() => ({}));
-        setError(data.message || "Registration failed. Please try again.");
-        return;
-      }
 
       // Go to sign in
       setSuccess("Account created! Redirecting to sign in...");
@@ -219,7 +210,8 @@ export default function SignUp() {
                 className="w-full border border-gray-200 rounded-lg px-4 py-2.5 text-sm text-gray-800 placeholder-gray-300 focus:outline-none focus:border-blue-500"
               />
               <p className="text-[11px] text-gray-400 mt-1">
-                Min 6 characters, include uppercase, lowercase, and a special character (!@#$%^&*)
+                Min 6 characters, include uppercase, lowercase, and a special
+                character (!@#$%^&*)
               </p>
             </div>
 
